@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '4.2', date: '2026/11/18 23:48' };
+window.APP_VERSION = { no: '5.5', date: '2026/11/25 15:10' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -867,11 +867,12 @@ html.gate-open body{padding-bottom:0}
       if (ot){ if (n) on++; else od++; } else { if (n) rn++; else rd++; }
     }
     const wage = +sh.wage || 0, otw = Math.round(wage * (1 + OT_RATE)), na = Math.round(wage * NIGHT_RATE);
-    let base = Math.floor(((rd + rn) * wage + (od + on) * otw + (rn + on) * na) / 60);
+    // 円未満は四捨五入（実際の明細で確認済み：8:45〜17:00 撤去C → 11,637.5円 → 11,638円）
+    let base = Math.round(((rd + rn) * wage + (od + on) * otw + (rn + on) * na) / 60);
     const minH = JOBS[sh.job] ? JOBS[sh.job].min : 0;
     let guaranteed = false;
     // 最低保証：最低保証時間ぶんの時給に、深夜加算は上乗せ（実際の支給額で確認済み：20:00〜22:30 撤去C → ¥4,200＋¥175）
-    if (minH && work < minH * 60){ const g = Math.floor(wage * minH + (rn + on) * na / 60); if (g > base){ base = g; guaranteed = true; } }
+    if (minH && work < minH * 60){ const g = Math.round(wage * minH + (rn + on) * na / 60); if (g > base){ base = g; guaranteed = true; } }
     const allow = (+sh.meals || 0) * MEAL + (sh.rain ? RAIN : 0) + (sh.kake ? KAKE : 0) + (sh.koko ? KOKO : 0) + (+sh.ensei || 0);
     const bonus = ['S','A','B'].includes(sh.rank) ? RANK_BONUS : 0;
     const trans = (+sh.transport || 0) + bonus;
@@ -1588,6 +1589,8 @@ html.gate-open body{padding-bottom:0}
     [4840, ['水戸LIGHT HOUSE','ザ・ヒロサワ・シティ会館']],
     [4840, ['YCC県民文化ホール','山梨県立県民文化ホール']],
     [5500, ['KAZOO HALL']],
+    // 料金表にない会場（実際の明細で確認した金額）
+    [1660, ['相模原ギオンフィールド','相模原ギオンスタジアム','ギオンフィールド']],
   ];
   const normV = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[\s・･'’"“”:：\-–—_.,、。()（）［］\[\]]/g, '');
   const FARE_KEYS = FARES.flatMap(([amt, names]) => names.map(n => ({k: normV(n), amt, name: n}))).sort((a, b) => b.k.length - a.k.length);
