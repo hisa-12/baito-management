@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '5.7', date: '2026/11/30 10:24' };
+window.APP_VERSION = { no: '5.8', date: '2026/11/30 17:46' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -366,6 +366,26 @@ html.gate-open body{padding-bottom:0}
   #tabSet > #updateSec{grid-column:1 / -1}
   .goal-left{font-size:34px}
 }
+/* 給料日ごと（見やすい一覧） */
+#periods{display:flex;flex-direction:column;gap:8px}
+.pd-next{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--coin-soft);border-radius:14px;padding:12px 14px;cursor:pointer}
+.pd-next .k{grid-column:1 / -1;font-size:12px;font-weight:700;color:var(--coin-deep)}
+.pd-next .dt{font-family:var(--font-display);font-weight:800;font-size:24px;line-height:1.1;color:var(--ink)}
+.pd-next .dt small{font-size:12px;color:var(--muted);margin-left:2px}
+.pd-next .in{grid-column:1 / -1;font-size:12px;color:var(--muted);min-width:0}
+.pd-next .am{text-align:right;font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--coin-deep);font-variant-numeric:tabular-nums}
+.pd-month{font-size:12px;font-weight:700;color:var(--muted);margin:6px 2px 0}
+.pd-list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pd-row{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 14px;cursor:pointer}
+.pd-row + .pd-row{border-top:1px solid var(--line)}
+.pd-row:hover{background:color-mix(in srgb,var(--teal) 5%,transparent)}
+.pd-row .dt{font-family:var(--font-display);font-weight:800;font-size:17px;line-height:1.15;font-variant-numeric:tabular-nums}
+.pd-row .dt small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.pd-row .in{font-size:12px;color:var(--muted);min-width:0;line-height:1.45}
+.pd-row .am{text-align:right;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pd-row .am .slip-tag{display:block;margin:2px 0 0 auto;width:max-content}
+.pd-row.future .dt,.pd-row.future .am b{color:var(--muted)}
+.pd-more{border:1.5px dashed var(--line);background:none;color:var(--muted);border-radius:12px;padding:9px;font-size:13px;font-weight:700}
 /* 給与明細 */
 #periods tr[data-key]{cursor:pointer}
 #periods tr[data-key]:hover td{background:color-mix(in srgb,var(--teal) 6%,transparent)}
@@ -505,8 +525,8 @@ html.gate-open body{padding-bottom:0}
     <section class="goal" id="annual"></section>
     <section>
       <h2>給料日ごと</h2>
-      <div class="list" id="periods"></div>
-      <p class="hint" style="margin:8px 2px 0">税金・保険料などが引かれる前の金額です。行をタップすると、給与明細の総支給額・交通費・振込額を入れて、計算と合っているか確かめられます。</p>
+      <div id="periods"></div>
+      <p class="hint" style="margin:8px 2px 0">金額は税金・保険料などが引かれる前の支給額（給与・手当＋交通費）です。タップすると、内訳の確認と給与明細の入力ができます。</p>
     </section>
   </div>
 
@@ -1095,7 +1115,8 @@ html.gate-open body{padding-bottom:0}
       (groups[pi.key] ||= {pd: pi.pay, label: pi.label, list: []}).list.push(sh);
     }
     const keys = Object.keys(groups).sort();
-    let total = 0, done = 0, trans = 0, cost = 0, diff = 0, net = 0, noCost = 0, bySlip = 0, rows = '';
+    let total = 0, done = 0, trans = 0, cost = 0, diff = 0, net = 0, noCost = 0, bySlip = 0;
+    const items = [];
     slipGroups = groups;
     for (const k of keys){
       const g = groups[k], s = sumOf(g.list), pk = `${g.pd.y}-${pad(g.pd.m)}-${pad(g.pd.d)}`, paid = pk <= t, sl = slips[k];
@@ -1104,13 +1125,33 @@ html.gate-open body{padding-bottom:0}
       if (sl) bySlip++;
       total += pay; trans += tr; cost += s.cost; diff += s.diff; net += s.net; noCost += s.noCost; if (paid) done += pay;
       const st = sl ? slipState(s, sl) : null;
-      const slipLine = sl ? `<span class="slip-tag ${st.ok ? 'ok' : 'ng'}">明細 ${st.ok ? '一致' : '差 ' + signed(st.d)}</span>${sl.net != null ? `<span class="sb">振込 ${yen(sl.net)}（引かれた額 ${yen(sl.gross - sl.net)}）</span>` : ''}`
-        : paid ? '<span class="slip-tag none">明細を入れる ›</span>' : '';
-      rows += `<tr class="${paid ? '' : 'future'}" data-key="${k}"><td>${g.pd.m}/${g.pd.d}${paid ? '' : '<span class="tag p">予定</span>'}<span class="sb">${g.label}勤務</span></td><td>${s.days}日<span class="sb">${hmShort(s.work)}</span></td><td><b>${yen(s.pay + s.trans)}</b><span class="sb">給与・手当 ${yen(s.pay)}＋交通費 ${yen(s.trans)}</span><span class="sb">交通費の差額 ${signed(s.diff)} → 実質 ${yen(s.net)}</span>${slipLine}</td></tr>`;
+      const badge = sl ? `<span class="slip-tag ${st.ok ? 'ok' : 'ng'}">明細 ${st.ok ? '一致' : '差 ' + signed(st.d)}</span>`
+        : paid ? '<span class="slip-tag none">明細を入れる ›</span>' : '<span class="slip-tag none">予定</span>';
+      items.push({k, g, s, paid, sl, badge, pk});
     }
-    $('periods').innerHTML = rows
-      ? `<table><thead><tr><th>支給日</th><th>勤務</th><th>支給額（計算）</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<div class="empty-note">${sumYear}年に支給されるシフトはまだありません</div>`;
+    // 次の給料日は大きく、ほかは新しい順に1行ずつ。古い給料日は「もっと見る」で開く
+    const wd = pd => WD[new Date(pd.y, pd.m - 1, pd.d).getDay()];
+    const next = items.find(x => !x.paid);
+    const rest = items.filter(x => x !== next).sort((a, b) => b.pk.localeCompare(a.pk));
+    const SHOW = 4, hidden = periodsAll ? 0 : Math.max(0, rest.filter(x => x.paid).length - SHOW);
+    let shownPaid = 0, html = '', curMonth = '', rowsHtml = '';
+    const flush = () => { if (rowsHtml){ html += `<div class="pd-month">${curMonth}</div><div class="pd-list">${rowsHtml}</div>`; rowsHtml = ''; } };
+    if (next){
+      const n = next;
+      html += `<div class="pd-next" data-key="${n.k}" role="button" tabindex="0"><span class="k">次の給料日（予定）</span><span class="dt">${n.g.pd.m}/${n.g.pd.d}<small>（${wd(n.g.pd)}）</small></span>`
+        + `<span class="am">${yen(n.s.pay + n.s.trans)}</span><span class="in">${n.g.label}の勤務・${n.s.days}回・給与・手当 ${yen(n.s.pay)}＋交通費 ${yen(n.s.trans)}</span></div>`;
+    }
+    for (const x of rest){
+      if (x.paid){ if (shownPaid >= SHOW && !periodsAll) continue; shownPaid++; }
+      const mLabel = `${x.g.pd.m}月`;
+      if (mLabel !== curMonth){ flush(); curMonth = mLabel; }
+      rowsHtml += `<div class="pd-row${x.paid ? '' : ' future'}" data-key="${x.k}" role="button" tabindex="0"><span class="dt">${x.g.pd.m}/${x.g.pd.d}<small>${wd(x.g.pd)}曜</small></span>`
+        + `<span class="in">${x.g.label}の勤務<br>${x.s.days}回・${hmShort(x.s.work)}</span><span class="am"><b>${yen(x.s.pay + x.s.trans)}</b>${x.badge}</span></div>`;
+    }
+    flush();
+    if (hidden) html += `<button class="pd-more" type="button" id="pdMore">これより前の給料日を表示（${hidden}件）</button>`;
+    else if (periodsAll && rest.filter(x => x.paid).length > SHOW) html += `<button class="pd-more" type="button" id="pdMore">閉じる</button>`;
+    $('periods').innerHTML = items.length ? html : `<div class="empty-note">${sumYear}年に支給されるシフトはまだありません</div>`;
 
     const lines = settings.lines.slice().sort((a, b) => a - b);
     let lh = '';
@@ -1148,7 +1189,7 @@ html.gate-open body{padding-bottom:0}
     slipKey = k;
     const sl = slips[k];
     $('slipTitle').textContent = `${g.pd.m}/${g.pd.d} 支給分の給与明細`;
-    $('slipSub').textContent = `${g.label}の勤務分（${g.list.length}回）`;
+    { const s = sumOf(g.list); $('slipSub').textContent = `${g.label}の勤務分（${g.list.length}回・${hmShort(s.work)}）・交通費の差額 ${signed(s.diff)} → 実質 ${yen(s.net)}`; }
     $('slGross').value = sl ? fmt(sl.gross) : '';
     $('slTrans').value = sl ? fmt(sl.trans) : '';
     $('slNet').value = sl && sl.net != null ? fmt(sl.net) : '';
@@ -1198,7 +1239,12 @@ html.gate-open body{padding-bottom:0}
     if (!d.classList.contains('armed')){ d.classList.add('armed'); d.textContent = 'もう一度押すと消す'; setTimeout(() => { if (d.classList.contains('armed')) resetSlipDel(); }, 3000); return; }
     const k = slipKey; closeSlip(); putSlip(k, null); showToast('給与明細を消しました', false);
   });
-  $('periods').addEventListener('click', e => { const r = e.target.closest('tr[data-key]'); if (r) openSlip(r.dataset.key); });
+  let periodsAll = false;
+  $('periods').addEventListener('click', e => {
+    if (e.target.closest('#pdMore')){ periodsAll = !periodsAll; renderSum(); return; }
+    const r = e.target.closest('[data-key]'); if (r) openSlip(r.dataset.key);
+  });
+  $('periods').addEventListener('keydown', e => { if (e.key === 'Enter'){ const r = e.target.closest('[data-key]'); if (r) openSlip(r.dataset.key); } });
 
   $('yearPrev').addEventListener('click', () => { sumYear--; renderSum(); });
   $('yearNext').addEventListener('click', () => { sumYear++; renderSum(); });
