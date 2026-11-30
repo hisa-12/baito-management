@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '5.5', date: '2026/11/25 15:10' };
+window.APP_VERSION = { no: '5.6', date: '2026/11/30 10:11' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -157,6 +157,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .shift.imp input{width:20px;height:20px;accent-color:var(--teal);flex:none;margin:0}
 .shift.imp > div:nth-child(2){flex:1;min-width:0}
 .steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.extras{display:flex;flex-direction:column;gap:6px}
+.extras:empty{display:none}
+.extra-row{display:grid;grid-template-columns:minmax(0,1fr) 7.5em auto;gap:6px;align-items:center}
+.extra-row input{font:inherit;font-weight:700;font-size:16px;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box;min-width:0}
+.extra-row input.amt{text-align:right;font-variant-numeric:tabular-nums}
+.extra-row input:focus{outline:none;border-color:var(--coin)}
+.extra-row .x{border:1.5px solid var(--line);background:none;color:var(--muted);border-radius:8px;width:34px;height:34px;font-size:16px;line-height:1}
 .empty-note{padding:14px;color:var(--muted);font-size:14px;text-align:center}
 
 /* tables */
@@ -694,6 +701,10 @@ html.gate-open body{padding-bottom:0}
         <button class="chip" type="button" data-a="rain">雨天 ¥500</button><button class="chip" type="button" data-a="kake">掛け持ち ¥500</button><button class="chip" type="button" data-a="koko">ココ特！ ¥3,000</button></div></div>
       <div class="field" id="fBrkBox"><label for="fBrk">休憩（分）</label><input id="fBrk" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label for="fEnsei">遠征手当（円）</label><input id="fEnsei" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field wide"><label>その他の手当（名前と金額を自由に）</label>
+        <div id="fExtras" class="extras"></div>
+        <button class="btn" id="fExtraAdd" type="button" style="align-self:flex-start;font-size:13px;padding:5px 12px">＋ 手当を追加</button>
+      </div>
       <div class="field wide"><label for="fMemo">メモ</label><input id="fMemo" maxlength="60" autocomplete="off" placeholder="なくてもOK" style="font-weight:500"></div>
     </div>
     <div class="result-row">
@@ -796,6 +807,9 @@ html.gate-open body{padding-bottom:0}
     other:  {name: 'その他（時給を入力）',   min: 0, w: null},
   };
   const RANKS = ['S','A','B','C'];
+  // その他の手当（自由入力）：[{name, amt}]
+  const cleanExtras = a => Array.isArray(a) ? a.map(x => ({name: String((x && x.name) || '').trim().slice(0, 30), amt: Math.round(+((x && x.amt) || 0)) || 0})).filter(x => x.amt).slice(0, 8) : [];
+  const extrasSum = sh => cleanExtras(sh.extras).reduce((t, x) => t + x.amt, 0);
   const OT_RATE = .25, NIGHT_RATE = .25, MEAL = 800, RAIN = 500, KAKE = 500, KOKO = 3000, RANK_BONUS = 500;
   // 2026年10月1日より前の勤務は、前の給料表（2026年4月1日現在：どの業務・ランクも50円低い）
   const OLD_WAGES = {from: '2026-04-01', until: '2026-10-01', w: {
@@ -873,7 +887,7 @@ html.gate-open body{padding-bottom:0}
     let guaranteed = false;
     // 最低保証：最低保証時間ぶんの時給に、深夜加算は上乗せ（実際の支給額で確認済み：20:00〜22:30 撤去C → ¥4,200＋¥175）
     if (minH && work < minH * 60){ const g = Math.round(wage * minH + (rn + on) * na / 60); if (g > base){ base = g; guaranteed = true; } }
-    const allow = (+sh.meals || 0) * MEAL + (sh.rain ? RAIN : 0) + (sh.kake ? KAKE : 0) + (sh.koko ? KOKO : 0) + (+sh.ensei || 0);
+    const allow = (+sh.meals || 0) * MEAL + (sh.rain ? RAIN : 0) + (sh.kake ? KAKE : 0) + (sh.koko ? KOKO : 0) + (+sh.ensei || 0) + extrasSum(sh);
     const bonus = ['S','A','B'].includes(sh.rank) ? RANK_BONUS : 0;
     const trans = (+sh.transport || 0) + bonus;
     const cost = sh.cost == null || sh.cost === '' ? null : (+sh.cost || 0);   // 実際にかかった交通費（未入力は null）
@@ -1029,7 +1043,7 @@ html.gate-open body{padding-bottom:0}
       + (ss.length ? ss.map(sh => {
           const c = calc(sh);
           return `<div class="shift" data-id="${esc(sh.id)}" role="button" tabindex="0"><div><div class="tm">${sh.start}〜${sh.end}${tagsOf(sh, c)}</div>`
-            + `<div class="sb">${jobLabel(sh)}${hm(c.work)}${brkTxt(sh)}・時給${yen(sh.wage)}${c.allow ? '・手当' + yen(c.allow) : ''}${sh.memo ? '・' + esc(sh.memo) : ''}</div></div>`
+            + `<div class="sb">${jobLabel(sh)}${hm(c.work)}${brkTxt(sh)}・時給${yen(sh.wage)}${c.allow ? '・手当' + yen(c.allow) : ''}${cleanExtras(sh.extras).length ? '（' + esc(cleanExtras(sh.extras).map(x => x.name || 'その他').join('・')) + '）' : ''}${sh.memo ? '・' + esc(sh.memo) : ''}</div></div>`
             + payCol(c) + `</div>`;
         }).join('') : '<div class="empty-note">シフトはありません</div>');
   }
@@ -1390,6 +1404,7 @@ html.gate-open body{padding-bottom:0}
     $('fWage').value = fmt(sh ? sh.wage : (tableWage(settings.job, settings.rank, k) ?? settings.wage));
     $('fTrans').value = fmt(sh ? (sh.transport || 0) : settings.transport);
     $('fEnsei').value = sh && +sh.ensei ? fmt(sh.ensei) : '';
+    $('fExtras').innerHTML = ''; cleanExtras(sh && sh.extras).forEach(x => addExtraRow(x.name, x.amt));
     $('fCost').value = sh ? (sh.cost == null || sh.cost === '' ? '' : fmt(sh.cost)) : (settings.cost ? fmt(settings.cost) : '');
     $('fMemo').value = sh ? (sh.memo || '') : '';
     paintEditor();
@@ -1404,7 +1419,7 @@ html.gate-open body{padding-bottom:0}
     return { id: editing ? editing.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       date: $('fDate').value, start: $('fStart').value, end: $('fEnd').value,
       brk: toInt($('fBrk').value) || 0, job: $('fJob').value, rank: fRank, wage: toInt($('fWage').value) || 0, transport: toInt($('fTrans').value) || 0,
-      meals: fMeals, rain: fRain, kake: fKake, koko: fKoko, ensei: toInt($('fEnsei').value) || 0, cost: $('fCost').value.trim() === '' ? null : (toInt($('fCost').value) || 0), memo: $('fMemo').value.trim().slice(0, 60),
+      meals: fMeals, rain: fRain, kake: fKake, koko: fKoko, ensei: toInt($('fEnsei').value) || 0, extras: readExtras(), cost: $('fCost').value.trim() === '' ? null : (toInt($('fCost').value) || 0), memo: $('fMemo').value.trim().slice(0, 60),
       ...(editing && editing.title ? {title: editing.title} : {}), ...(editing && editing.work ? {work: editing.work} : {}) };
   }
   function preview(){
@@ -1450,6 +1465,19 @@ html.gate-open body{padding-bottom:0}
     dropShift(editing.id); closeEditor(); render();
   });
   $('fab').addEventListener('click', () => openEditor(null, calSel));
+  // その他の手当の行
+  function addExtraRow(name, amt){
+    if ($('fExtras').children.length >= 8) return null;
+    const r = document.createElement('div'); r.className = 'extra-row';
+    r.innerHTML = `<input class="nm" maxlength="30" placeholder="手当の名前（例：早朝手当）" autocomplete="off"><input class="amt" inputmode="numeric" placeholder="金額" autocomplete="off"><button class="x" type="button" aria-label="この手当を消す">×</button>`;
+    r.querySelector('.nm').value = name || ''; r.querySelector('.amt').value = amt ? fmt(amt) : '';
+    $('fExtras').appendChild(r);
+    return r;
+  }
+  function readExtras(){ return cleanExtras([...$('fExtras').querySelectorAll('.extra-row')].map(r => ({name: r.querySelector('.nm').value, amt: toInt(r.querySelector('.amt').value) || 0}))); }
+  $('fExtraAdd').addEventListener('click', () => { const r = addExtraRow('', 0); if (r) r.querySelector('.nm').focus(); });
+  $('fExtras').addEventListener('input', e => { if (e.target.classList.contains('amt')){ const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); } preview(); });
+  $('fExtras').addEventListener('click', e => { const b = e.target.closest('.x'); if (b){ b.closest('.extra-row').remove(); preview(); } });
 
   /* ---- 設定画面 ---- */
   (() => {
@@ -1547,7 +1575,7 @@ html.gate-open body{padding-bottom:0}
       let data; try { data = JSON.parse(String(r.result)); } catch(_) { return say('読み込めませんでした。バイト帳で保存したファイルか確認してください。', 'bad'); }
       const src = data && data.shifts; if (!src || typeof src !== 'object') return say('バイト帳のシフトが入っていません。', 'bad');
       let added = 0;
-      for (const x of Object.values(src)){ if (validShift(x) && !shifts[x.id]){ putShift({id: x.id, date: x.date, start: x.start, end: x.end, brk: +x.brk || 0, job: JOBS[x.job] ? x.job : 'other', rank: RANKS.includes(x.rank) ? x.rank : '', wage: +x.wage || 0, transport: +x.transport || 0, meals: Math.min(2, +x.meals || 0), rain: !!x.rain, kake: !!x.kake, koko: !!x.koko, ensei: +x.ensei || 0, cost: x.cost == null || x.cost === '' ? null : (+x.cost || 0), memo: String(x.memo || '').slice(0, 60), title: String(x.title || '').slice(0, 40), work: String(x.work || '').slice(0, 30)}); added++; } }
+      for (const x of Object.values(src)){ if (validShift(x) && !shifts[x.id]){ putShift({id: x.id, date: x.date, start: x.start, end: x.end, brk: +x.brk || 0, job: JOBS[x.job] ? x.job : 'other', rank: RANKS.includes(x.rank) ? x.rank : '', wage: +x.wage || 0, transport: +x.transport || 0, meals: Math.min(2, +x.meals || 0), rain: !!x.rain, kake: !!x.kake, koko: !!x.koko, ensei: +x.ensei || 0, extras: cleanExtras(x.extras), cost: x.cost == null || x.cost === '' ? null : (+x.cost || 0), memo: String(x.memo || '').slice(0, 60), title: String(x.title || '').slice(0, 40), work: String(x.work || '').slice(0, 30)}); added++; } }
       let setMsg = '';
       if (data.payslips && typeof data.payslips === 'object'){ let n = 0; for (const k in data.payslips){ const v = data.payslips[k]; if (!slips[k] && v && +v.gross >= 0){ putSlip(k, {gross: +v.gross, trans: +v.trans || 0, net: v.net == null ? null : +v.net, at: +v.at || Date.now()}); n++; } } if (n) setMsg += `給与明細${n}件も読み込みました。`; }
       if (data.settings && (+data.settings.updatedAt || 0) > settings.updatedAt){ settings = normSettings(data.settings); saveSettings(true); setMsg = '設定も読み込みました。'; }
