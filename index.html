@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '5.9', date: '2026/11/30 17:57' };
+window.APP_VERSION = { no: '6.1', date: '2026/11/30 18:03' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -372,7 +372,12 @@ html.gate-open body{padding-bottom:0}
 .pd-next .k{grid-column:1 / -1;font-size:12px;font-weight:700;color:var(--coin-deep)}
 .pd-next .dt{font-family:var(--font-display);font-weight:800;font-size:24px;line-height:1.1;color:var(--ink)}
 .pd-next .dt small{font-size:12px;color:var(--muted);margin-left:2px}
-.pd-next .in{grid-column:1 / -1;font-size:12px;color:var(--muted);min-width:0}
+.pd-next .in{grid-column:1 / -1;font-size:12.5px;color:var(--muted);min-width:0}
+.pd-next .bd{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:2px}
+.pd-next .bd > span{display:flex;flex-direction:column;gap:1px;min-width:0;background:var(--surface);border-radius:8px;padding:5px 10px 6px;font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pd-next .bd .nt{color:var(--coin-deep)}
+.pd-next .bd .w{font-size:10.5px;color:var(--danger)}
+.pd-next .bd i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted)}
 .pd-next .am{text-align:right;font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--coin-deep);font-variant-numeric:tabular-nums}
 .pd-month{font-size:12px;font-weight:700;color:var(--muted);margin:6px 2px 0}
 .pd-list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -1149,7 +1154,7 @@ html.gate-open body{padding-bottom:0}
     if (next){
       const n = next;
       html += `<div class="pd-next" data-key="${n.k}" role="button" tabindex="0"><span class="k">次の給料日（予定）</span><span class="dt">${n.g.pd.m}/${n.g.pd.d}<small>（${wd(n.g.pd)}）</small></span>`
-        + `<span class="am">${yen(n.s.pay + n.s.trans)}</span><span class="in">${n.g.label}の勤務・${n.s.days}回・給与・手当 ${yen(n.s.pay)}＋交通費 ${yen(n.s.trans)}</span></div>`;
+        + `<span class="am">${yen(n.s.pay + n.s.trans)}</span><span class="in">${n.g.label}の勤務・${n.s.days}回</span><span class="bd"><span><i>給与・手当</i>${yen(n.s.pay)}</span><span><i>交通費</i>${yen(n.s.trans)}</span><span class="nt"><i>実質</i>${yen(n.s.net)}${n.s.noCost ? `<i class="w">実費未入力 ${n.s.noCost}回</i>` : ''}</span></span></div>`;
     }
     for (const x of rest){
       if (x.paid){ if (shownPaid >= SHOW && !periodsAll) continue; shownPaid++; }
