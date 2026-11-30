@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '6.2', date: '2026/11/30 18:07' };
+window.APP_VERSION = { no: '6.3', date: '2026/11/30 18:12' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -405,6 +405,26 @@ html.gate-open body{padding-bottom:0}
 /* ダークモード：次の給料日カードは落ち着いた背景＋黄色の枠 */
 :root[data-theme="dark"] .pd-next{background:var(--surface);border:1.5px solid rgba(242,189,44,.55)}:root[data-theme="dark"] .pd-next .bd > span{background:#22312d}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pd-next{background:var(--surface);border:1.5px solid rgba(242,189,44,.55)}:root:not([data-theme="light"]) .pd-next .bd > span{background:#22312d}}
+/* 3か月の平均チェック */
+.avg3[hidden]{display:none}
+.avg3{border-color:var(--teal)}
+.avg3 .goal-top .k{color:var(--teal)}
+.a3-main{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.a3-cap{font-size:12px;font-weight:700;color:var(--muted)}
+.a3-main .goal-left small{font-size:13px;color:var(--muted);font-weight:700}
+.a3-badge{font-size:13px;font-weight:800;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.a3-badge.ok,.a3-st.ok{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
+.a3-badge.ng,.a3-st.ng{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.a3-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.a3-mini span{display:flex;flex-direction:column;background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.a3-mini i{font-style:normal;font-size:11.5px;color:var(--muted)}
+.a3-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.a3-row{display:grid;grid-template-columns:minmax(0,1fr) auto 3.6em;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.a3-row.cur{font-weight:700}
+.a3-m{color:var(--ink)}
+.a3-m i{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:6px}
+.a3-v{text-align:right;font-weight:700;color:var(--ink)}
+.a3-st{text-align:center;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 0}
 /* グラフ（ふだんは閉じておく） */
 .chart-det > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;color:var(--ink)}
 .chart-det > summary::-webkit-details-marker{display:none}
@@ -512,6 +532,7 @@ html.gate-open body{padding-bottom:0}
       <p class="hint" style="margin:8px 2px 0">金額は税金・保険料などが引かれる前の支給額（給与・手当＋交通費）です。タップすると、内訳の確認と給与明細の入力ができます。</p>
     </section>
     <section class="goal" id="annual"></section>
+    <section class="goal avg3" id="avg3"></section>
     <details class="chart-det" id="chartDet">
       <summary>グラフで見る</summary>
       <div class="chart-card" id="secChart">
@@ -621,6 +642,9 @@ html.gate-open body{padding-bottom:0}
         <div class="pref-row">
           <label class="pref-k" for="sLines">気にしたい年収ライン（円・カンマ区切り）</label>
           <input id="sLines" class="pref-text num" inputmode="numeric" autocomplete="off" placeholder="1360000,1500000,1590000">
+          <span class="pref-k">3か月の平均チェック（社会保険の扶養）</span>
+          <div class="seg seg-wide" id="avgLimitSeg" role="group" aria-label="3か月の平均チェック"><button type="button" data-v="1500000">150万円</button><button type="button" data-v="1300000">130万円</button><button type="button" data-v="0">使わない</button></div>
+          <p class="hint">給料日の月ごとの収入（給与・手当＋交通費）の直近3か月の平均が、上限÷12（150万円なら月125,000円、130万円なら月108,333円）を超えていないかを集計で確認できます。</p>
           <p class="hint">会社の資料（2026年分）より：136万円＝税の扶養（下の159万円に当てはまらない人）、159万円＝税の扶養（2026/12/31時点で19歳以上23歳未満）、150万円＝社会保険の扶養。自分に関係ないラインは消してOKです。<br>税の扶養は給与＋手当（交通費は除く）、社会保険の扶養は交通費も含めた金額で比べます。1〜12月に支給された分（給料日ベース）で数えます。制度の細かい判定は、家族や勤務先に確認してください。</p>
         </div>
       </div>
@@ -894,6 +918,7 @@ html.gate-open body{padding-bottom:0}
       weekStart: n(o.weekStart, 0, 0, 6),
       useBreak: o.useBreak === true,
       cost: n(o.cost, 0, 0, 100000),
+      avgLimit: [0, 1300000, 1500000].includes(+o.avgLimit) ? +o.avgLimit : 1500000,
       moneyView: ['pay','trans','net'].includes(o.moneyView) ? o.moneyView : 'pay',
       calView: ['time','pay','work','title','job'].includes(o.calView) ? o.calView : 'time',
       updatedAt: +o.updatedAt || 0,
@@ -1185,6 +1210,43 @@ html.gate-open body{padding-bottom:0}
       + (noCost ? `<p class="hint">実際の交通費が未入力のシフトが${noCost}件あります（差額0円として計算）。</p>` : '')
       + (bySlip ? `<p class="hint">${bySlip}回分の給料日は、給与明細の金額で数えています。</p>` : '')
       + (lh || '<p class="hint">設定の「年収チェック」でラインを入れると、ここに進み具合が出ます。</p>');
+    renderAvg3();
+  }
+  /* ---- 3か月の平均チェック：給料日の月ごとの収入（交通費込み）の直近3か月平均が 上限÷12 を超えないか ---- */
+  function renderAvg3(){
+    const box = $('avg3'), L = settings.avgLimit;
+    box.hidden = !L; if (!L) return;
+    const t = today(), per = {}, groups = {};
+    for (const sh of all()){ const pi = periodInfo(sh.date); (groups[pi.key] ||= {pd: pi.pay, list: []}).list.push(sh); }
+    for (const k in groups){
+      const g = groups[k], s = sumOf(g.list), sl = slips[k], mk = `${g.pd.y}-${pad(g.pd.m)}`, pk = `${mk}-${pad(g.pd.d)}`;
+      const a = per[mk] ||= {amt: 0, plan: false};
+      a.amt += sl ? sl.gross : s.pay + s.trans;
+      if (pk > t) a.plan = true;
+    }
+    const lim = L / 12, ym = (y, m) => { const d = new Date(y, m - 1, 1); return {y: d.getFullYear(), m: d.getMonth() + 1}; };
+    const win = (y, m) => { const ms = [ym(y, m - 2), ym(y, m - 1), ym(y, m)].map(o => ({...o, a: per[`${o.y}-${pad(o.m)}`] || {amt: 0, plan: false}})); const sum = ms.reduce((x, o) => x + o.a.amt, 0); return {ms, sum, avg: sum / 3, plan: ms.some(o => o.a.plan), over: sum / 3 > lim}; };
+    const keys = Object.keys(per).sort();
+    const cy = +t.slice(0, 4), cm = +t.slice(5, 7);
+    const cur = win(cy, cm);
+    // 一覧：データのある最後の月（予定込み）から新しい順に
+    const lastK = keys.length ? keys[keys.length - 1] : `${cy}-${pad(cm)}`;
+    let ey = +lastK.slice(0, 4), em = +lastK.slice(5, 7);
+    if (ey * 12 + em < cy * 12 + cm){ ey = cy; em = cm; }
+    const firstN = keys.length ? +keys[0].slice(0, 4) * 12 + +keys[0].slice(5, 7) : cy * 12 + cm;
+    let rows = '';
+    for (let i = 0; i < 6; i++){
+      const o = ym(ey, em - i); if (o.y * 12 + o.m < firstN) break;
+      const w = win(o.y, o.m), isCur = o.y === cy && o.m === cm;
+      rows += `<div class="a3-row${isCur ? ' cur' : ''}"><span class="a3-m">${w.ms[0].m}〜${o.m}月${w.plan ? '<i>予定込み</i>' : ''}</span><span class="a3-v num">${yen(Math.round(w.avg))}</span><span class="a3-st ${w.over ? 'ng' : 'ok'}">${w.over ? '超え' : 'OK'}</span></div>`;
+    }
+    const room = Math.floor(lim * 3 - cur.sum);
+    box.innerHTML = `<div class="goal-top"><span class="k">3か月の平均チェック（交通費込み・給料日の月）</span></div>`
+      + `<div class="a3-main"><div><div class="a3-cap">${cur.ms[0].m}〜${cm}月の平均${cur.plan ? '（予定込み）' : ''}</div><div class="goal-left">${yen(Math.round(cur.avg))}<small> /月</small></div></div><span class="a3-badge ${cur.over ? 'ng' : 'ok'}">${cur.over ? '上限超え' : 'OK'}</span></div>`
+      + `<div class="goal-sub"><span>上限 <b>${yen(Math.floor(lim))}</b> /月（${fmt(L / 10000)}万円÷12）</span><span>${cur.over ? '超えている額' : `${cm}月にあと`} <b>${yen(Math.abs(room))}</b>${cur.over ? '（3か月合計）' : 'まで'}</span></div>`
+      + `<div class="a3-mini">${cur.ms.map(o => `<span><i>${o.m}月</i>${yen(o.a.amt)}</span>`).join('')}</div>`
+      + `<div class="a3-list">${rows}</div>`
+      + `<p class="hint" style="margin:0">各行は、その月までの3か月の平均です。明細を入れた給料日は明細の総支給額で数えます。上限は設定の「年収チェック」で変えられます。</p>`;
   }
   /* ---- 給与明細：給料日ごとに、明細の総支給額・交通費・振込額を入れて計算と比べる ---- */
   const LS_SLIPS = 'baito-payslips';
@@ -1573,6 +1635,7 @@ html.gate-open body{padding-bottom:0}
     if (keep($('sPresets'))) $('sPresets').value = settings.presets;
     if (keep($('sLines'))) $('sLines').value = settings.lines.map(fmt).join(', ');
     $('sClose').value = settings.closeDay; $('sPayOff').value = settings.payOffset; $('sPayDay').value = settings.payDay;
+    segSet('avgLimitSeg', String(settings.avgLimit));
     segSet('startTabSeg', settings.startTab);
     segSet('weekStartSeg', String(settings.weekStart));
     $('paydayNote').textContent = (settings.payMode === 'twice' ? '1〜15日の勤務 → 当月25日、16日〜末日の勤務 → 翌月10日に支給' : `${settings.closeDay ? settings.closeDay + '日' : '月末'}締め、${['当月','翌月','翌々月'][settings.payOffset]}${settings.payDay ? settings.payDay + '日' : '末日'}払い`) + (settings.payShift ? '（土日祝は前の営業日）' : '');
@@ -1594,6 +1657,7 @@ html.gate-open body{padding-bottom:0}
   $('sPresets').addEventListener('change', e => { settings.presets = e.target.value.replace(/〜|~/g, '-').trim(); saveSettings(); });
   $('sLines').addEventListener('change', e => { settings.lines = e.target.value.split(/[,、\s]+/).map(s => toInt(s)).filter(v => v > 0).slice(0, 8); saveSettings(); });
   [['sClose','closeDay'],['sPayOff','payOffset'],['sPayDay','payDay']].forEach(([id, key]) => $(id).addEventListener('change', e => { settings[key] = +e.target.value; saveSettings(); }));
+  $('avgLimitSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.avgLimit = +b.dataset.v; saveSettings(); } });
   $('startTabSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.startTab = b.dataset.v; saveSettings(); } });
   $('weekStartSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.weekStart = +b.dataset.v; saveSettings(); } });
   function applyRemoteSettings(o){ settings = normSettings(o); lsSet(LS_SET, JSON.stringify(settings)); fillSettings(); render(); }
