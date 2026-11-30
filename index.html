@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '5.8', date: '2026/11/30 17:46' };
+window.APP_VERSION = { no: '5.9', date: '2026/11/30 17:57' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -359,7 +359,7 @@ html.gate-open body{padding-bottom:0}
   /* 集計：年収チェックと給料日ごとを横に並べる */
   #tabSum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
   #tabSum[hidden]{display:none !important}
-  #tabSum > #secChart,#tabSum > .pnav{grid-column:1 / -1}
+  #tabSum > .chart-det,#tabSum > .pnav{grid-column:1 / -1}
   /* 設定：2列 */
   #tabSet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px;align-items:start}
   #tabSet[hidden]{display:none !important}
@@ -397,6 +397,13 @@ html.gate-open body{padding-bottom:0}
 .cmp th,.cmp td{padding:7px 6px;text-align:right;white-space:nowrap}
 .cmp th:first-child,.cmp td:first-child{text-align:left}
 .cmp tr+tr td{border-top:1px solid var(--line)}
+/* グラフ（ふだんは閉じておく） */
+.chart-det > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:700;color:var(--ink)}
+.chart-det > summary::-webkit-details-marker{display:none}
+.chart-det > summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .2s}
+.chart-det[open] > summary{border-radius:14px 14px 0 0;border-bottom:none}
+.chart-det[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
+.chart-det[open] > .chart-card{border-radius:0 0 14px 14px;border-top:none}
 /* chart (same as コイン帳) */
 .chart-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:6px;position:relative}
 .chart-tip{position:absolute;z-index:3;display:flex;flex-direction:column;gap:1px;padding:7px 12px 8px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap}
@@ -486,48 +493,51 @@ html.gate-open body{padding-bottom:0}
 
   <!-- 集計 -->
   <div class="tabpage" id="tabSum" data-page="sum" hidden>
-    <div class="chart-card" id="secChart">
-      <div class="chart-head">
-        <span class="k chart-title"><span id="chartTitle">月ごとの</span><span class="chart-pick"><span id="chartMetricLbl">給与</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg><select id="chartMetric" aria-label="グラフにする値">
-          <option value="pay">給与</option>
-          <option value="trans">給与＋交通費</option>
-          <option value="net">実質</option>
-          <option value="work">勤務時間</option>
-          <option value="n">勤務回数</option>
-          <option value="wage">平均時給</option>
-        </select></span></span>
-        <div class="seg" id="chartUnit" role="group" aria-label="単位">
-          <button type="button" data-u="day">日</button><button type="button" data-u="week">週</button><button type="button" data-u="month">月</button><button type="button" data-u="year">年</button>
-        </div>
-      </div>
-      <div class="chart-sub" id="chartRangeRow">
-        <span>表示する日数</span>
-        <div class="seg" id="chartRange" role="group" aria-label="日数">
-          <button type="button" data-r="7">7日</button><button type="button" data-r="14">14日</button><button type="button" data-r="30">30日</button>
-        </div>
-      </div>
-      <div class="chart-nav">
-        <button type="button" id="chartPrev" aria-label="前の期間へ">‹</button>
-        <span class="num" id="chartPeriod"></span>
-        <button type="button" id="chartNext" aria-label="後の期間へ">›</button>
-        <button type="button" class="btn" id="chartToday" hidden>今日へ</button>
-      </div>
-      <div class="chart-sum" id="chartSum"></div>
-      <div class="chart-tip" id="chartTip" hidden></div><div class="chart-tip-line" id="chartTipLine" hidden></div>
-      <div class="chart-wrap"><svg id="chart" viewBox="0 0 360 180" role="img" aria-label="月ごとの給与の棒グラフ"></svg></div>
-      <p class="hint" style="margin:0">勤務した日で集計（給料日ではありません）。薄い棒＝これからの予定を含む期間。点線＝勤務した期間の平均。</p>
-    </div>
     <div class="pnav">
       <button type="button" id="yearPrev" aria-label="前の年">‹</button>
       <div><b id="yearTitle"></b><div class="s">給料日ベース（その年に支給される分）</div></div>
       <button type="button" id="yearNext" aria-label="次の年">›</button>
     </div>
-    <section class="goal" id="annual"></section>
     <section>
       <h2>給料日ごと</h2>
       <div id="periods"></div>
       <p class="hint" style="margin:8px 2px 0">金額は税金・保険料などが引かれる前の支給額（給与・手当＋交通費）です。タップすると、内訳の確認と給与明細の入力ができます。</p>
     </section>
+    <section class="goal" id="annual"></section>
+    <details class="chart-det" id="chartDet">
+      <summary>グラフで見る</summary>
+      <div class="chart-card" id="secChart">
+        <div class="chart-head">
+          <span class="k chart-title"><span id="chartTitle">月ごとの</span><span class="chart-pick"><span id="chartMetricLbl">給与</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg><select id="chartMetric" aria-label="グラフにする値">
+            <option value="pay">給与</option>
+            <option value="trans">給与＋交通費</option>
+            <option value="net">実質</option>
+            <option value="work">勤務時間</option>
+            <option value="n">勤務回数</option>
+            <option value="wage">平均時給</option>
+          </select></span></span>
+          <div class="seg" id="chartUnit" role="group" aria-label="単位">
+            <button type="button" data-u="day">日</button><button type="button" data-u="week">週</button><button type="button" data-u="month">月</button><button type="button" data-u="year">年</button>
+          </div>
+        </div>
+        <div class="chart-sub" id="chartRangeRow">
+          <span>表示する日数</span>
+          <div class="seg" id="chartRange" role="group" aria-label="日数">
+            <button type="button" data-r="7">7日</button><button type="button" data-r="14">14日</button><button type="button" data-r="30">30日</button>
+          </div>
+        </div>
+        <div class="chart-nav">
+          <button type="button" id="chartPrev" aria-label="前の期間へ">‹</button>
+          <span class="num" id="chartPeriod"></span>
+          <button type="button" id="chartNext" aria-label="後の期間へ">›</button>
+          <button type="button" class="btn" id="chartToday" hidden>今日へ</button>
+        </div>
+        <div class="chart-sum" id="chartSum"></div>
+        <div class="chart-tip" id="chartTip" hidden></div><div class="chart-tip-line" id="chartTipLine" hidden></div>
+        <div class="chart-wrap"><svg id="chart" viewBox="0 0 360 180" role="img" aria-label="月ごとの給与の棒グラフ"></svg></div>
+        <p class="hint" style="margin:0">勤務した日で集計（給料日ではありません）。薄い棒＝これからの予定を含む期間。点線＝勤務した期間の平均。</p>
+      </div>
+    </details>
   </div>
 
   <!-- 設定 -->
@@ -1401,6 +1411,7 @@ html.gate-open body{padding-bottom:0}
   }
   $('chartPrev').addEventListener('click', () => shiftChart(UNIT[chartUnit].count()));
   $('chartNext').addEventListener('click', () => shiftChart(-UNIT[chartUnit].count()));
+  $('chartDet').addEventListener('toggle', () => { if ($('chartDet').open) renderChart(); });
   $('chartToday').addEventListener('click', () => { chartOff = 0; chartSel = ''; renderChart(); });
   (() => {   // 横にドラッグ／スワイプで1本ずつずらす
     const svg = $('chart');
