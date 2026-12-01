@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '6.4', date: '2026/12/01 11:16' };
+window.APP_VERSION = { no: '6.5', date: '2026/12/01 11:19' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -549,6 +549,12 @@ html.gate-open body{padding-bottom:0}
           </select></span></span>
           <div class="seg" id="chartUnit" role="group" aria-label="単位">
             <button type="button" data-u="day">日</button><button type="button" data-u="week">週</button><button type="button" data-u="month">月</button><button type="button" data-u="year">年</button>
+          </div>
+        </div>
+        <div class="chart-sub">
+          <span>数える日</span>
+          <div class="seg" id="chartBasis" role="group" aria-label="数える日">
+            <button type="button" data-b="work">働いた日</button><button type="button" data-b="pay">給料日</button>
           </div>
         </div>
         <div class="chart-sub" id="chartRangeRow">
@@ -1354,6 +1360,9 @@ html.gate-open body{padding-bottom:0}
   let chartRange = [7, 14, 30].includes(+lsG('range')) ? +lsG('range') : 14;
   let chartUnit = ['day','week','month','year'].includes(lsG('unit')) ? lsG('unit') : 'month';
   let chartMetric = METRICS[lsG('metric')] ? lsG('metric') : 'pay';
+  let chartBasis = lsG('basis') === 'pay' ? 'pay' : 'work';
+  // グラフの日付：働いた日 or 給料日
+  const chartDate = sh => { if (chartBasis !== 'pay') return sh.date; const p = periodInfo(sh.date).pay; return `${p.y}-${pad(p.m)}-${pad(p.d)}`; };
   let chartSel = '', chartHover = '', chartOff = 0, chartTag = () => {};
   const UNIT = {day: {name: '日', count: () => chartRange}, week: {name: '週', count: () => 8}, month: {name: '月', count: () => 12}, year: {name: '年', count: () => 5}};
   function bucketStart(unit, back){
@@ -1397,12 +1406,13 @@ html.gate-open body{padding-bottom:0}
   }
   function chartLimits(){
     let oldest = '', newest = '';
-    for (const x of all()){ if (!oldest || x.date < oldest) oldest = x.date; if (!newest || x.date > newest) newest = x.date; }
+    for (const x of all()){ const dt = chartDate(x); if (!oldest || dt < oldest) oldest = dt; if (!newest || dt > newest) newest = dt; }
     if (!oldest) return {max: 0, min: 0};
     return {max: Math.max(0, backOf(chartUnit, oldest) - UNIT[chartUnit].count() + 1), min: Math.min(0, backOf(chartUnit, newest))};
   }
   function renderChart(){
     const U = UNIT[chartUnit], count = U.count(), M = chartMetric, t = today();
+    document.querySelectorAll('#chartBasis button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === chartBasis ? 'true' : 'false'));
     document.querySelectorAll('#chartUnit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === chartUnit ? 'true' : 'false'));
     document.querySelectorAll('#chartRange button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === chartRange ? 'true' : 'false'));
     $('chartRangeRow').hidden = chartUnit !== 'day';
@@ -1410,8 +1420,8 @@ html.gate-open body{padding-bottom:0}
     $('chartTitle').textContent = `${U.name}ごとの`;
     const per = new Map();
     for (const sh of all()){
-      const k = bucketKey(chartUnit, sh.date), a = per.get(k) || {n: 0, pay: 0, trans: 0, net: 0, work: 0, plan: 0}, c = calc(sh);
-      a.n++; a.pay += c.pay; a.trans += c.trans; a.net += c.net; a.work += c.work; if (sh.date > t) a.plan++; per.set(k, a);
+      const dt = chartDate(sh), k = bucketKey(chartUnit, dt), a = per.get(k) || {n: 0, pay: 0, trans: 0, net: 0, work: 0, plan: 0}, c = calc(sh);
+      a.n++; a.pay += c.pay; a.trans += c.trans; a.net += c.net; a.work += c.work; if (dt > t) a.plan++; per.set(k, a);
     }
     const valueOf = a => !a || !a.n ? null : M === 'pay' ? a.pay : M === 'trans' ? a.pay + a.trans : M === 'net' ? a.net : M === 'work' ? a.work : M === 'n' ? a.n : (a.work ? a.pay / (a.work / 60) : null);
     const isRatio = M === 'wage';
@@ -1521,6 +1531,7 @@ html.gate-open body{padding-bottom:0}
     svg.addEventListener('click', e => { if (dragged){ e.stopImmediatePropagation(); dragged = false; } }, true);
   })();
   $('chartRange').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chartRange = +b.dataset.r; lsS('range', String(chartRange)); chartSel = ''; chartOff = 0; renderChart(); });
+  $('chartBasis').addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b) return; chartBasis = b.dataset.b; lsS('basis', chartBasis); chartSel = ''; chartOff = 0; renderChart(); });
   $('chartUnit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chartUnit = b.dataset.u; lsS('unit', chartUnit); chartSel = ''; chartOff = 0; renderChart(); });
   $('chartMetric').addEventListener('change', e => { chartMetric = e.target.value; lsS('metric', chartMetric); chartSel = ''; renderChart(); });
   let chartRz = 0; window.addEventListener('resize', () => { clearTimeout(chartRz); chartRz = setTimeout(() => { if ($('chart').getBoundingClientRect().width) renderChart(); }, 150); });
