@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '6.3', date: '2026/11/30 18:12' };
+window.APP_VERSION = { no: '6.4', date: '2026/12/01 11:16' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -415,6 +415,8 @@ html.gate-open body{padding-bottom:0}
 .a3-badge{font-size:13px;font-weight:800;border-radius:999px;padding:4px 12px;white-space:nowrap}
 .a3-badge.ok,.a3-st.ok{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
 .a3-badge.ng,.a3-st.ng{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.a3-seg{align-self:stretch}
+.a3-seg button{flex:1}
 .a3-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .a3-mini span{display:flex;flex-direction:column;background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
 .a3-mini i{font-style:normal;font-size:11.5px;color:var(--muted)}
@@ -1213,6 +1215,8 @@ html.gate-open body{padding-bottom:0}
     renderAvg3();
   }
   /* ---- 3か月の平均チェック：給料日の月ごとの収入（交通費込み）の直近3か月平均が 上限÷12 を超えないか ---- */
+  let a3Mode = 'avg';
+  try { if (localStorage.getItem('baito-a3mode') === 'mon') a3Mode = 'mon'; } catch(_) {}
   function renderAvg3(){
     const box = $('avg3'), L = settings.avgLimit;
     box.hidden = !L; if (!L) return;
@@ -1238,10 +1242,25 @@ html.gate-open body{padding-bottom:0}
     for (let i = 0; i < 6; i++){
       const o = ym(ey, em - i); if (o.y * 12 + o.m < firstN) break;
       const w = win(o.y, o.m), isCur = o.y === cy && o.m === cm;
+      if (a3Mode === 'mon'){
+        const a = per[`${o.y}-${pad(o.m)}`] || {amt: 0, plan: false}, ov = a.amt > lim;
+        rows += `<div class="a3-row${isCur ? ' cur' : ''}"><span class="a3-m">${o.y !== cy ? o.y + '年' : ''}${o.m}月${a.plan ? '<i>予定込み</i>' : ''}</span><span class="a3-v num">${yen(a.amt)}</span><span class="a3-st ${ov ? 'ng' : 'ok'}">${ov ? '超え' : 'OK'}</span></div>`;
+        continue;
+      }
       rows += `<div class="a3-row${isCur ? ' cur' : ''}"><span class="a3-m">${w.ms[0].m}〜${o.m}月${w.plan ? '<i>予定込み</i>' : ''}</span><span class="a3-v num">${yen(Math.round(w.avg))}</span><span class="a3-st ${w.over ? 'ng' : 'ok'}">${w.over ? '超え' : 'OK'}</span></div>`;
     }
     const room = Math.floor(lim * 3 - cur.sum);
-    box.innerHTML = `<div class="goal-top"><span class="k">3か月の平均チェック（交通費込み・給料日の月）</span></div>`
+    const seg = `<div class="seg a3-seg" id="a3Seg" role="group" aria-label="表示"><button type="button" data-v="avg" aria-pressed="${a3Mode === 'avg'}">3か月平均</button><button type="button" data-v="mon" aria-pressed="${a3Mode === 'mon'}">1か月ごと</button></div>`;
+    if (a3Mode === 'mon'){
+      const ca = per[`${cy}-${pad(cm)}`] || {amt: 0, plan: false}, ov = ca.amt > lim, r = Math.floor(lim - ca.amt);
+      box.innerHTML = `<div class="goal-top"><span class="k">収入のチェック（交通費込み・給料日の月）</span></div>` + seg
+        + `<div class="a3-main"><div><div class="a3-cap">${cm}月の収入${ca.plan ? '（予定込み）' : ''}</div><div class="goal-left">${yen(ca.amt)}</div></div><span class="a3-badge ${ov ? 'ng' : 'ok'}">${ov ? '上限超え' : 'OK'}</span></div>`
+        + `<div class="goal-sub"><span>上限 <b>${yen(Math.floor(lim))}</b> /月（${fmt(L / 10000)}万円÷12）</span><span>${ov ? '超えている額' : 'あと'} <b>${yen(Math.abs(r))}</b>${ov ? '' : 'まで'}</span></div>`
+        + `<div class="a3-list">${rows}</div>`
+        + `<p class="hint" style="margin:0">各行は、その月の給料日に入る金額と、上限÷12との比較です。</p>`;
+      return;
+    }
+    box.innerHTML = `<div class="goal-top"><span class="k">収入のチェック（交通費込み・給料日の月）</span></div>` + seg
       + `<div class="a3-main"><div><div class="a3-cap">${cur.ms[0].m}〜${cm}月の平均${cur.plan ? '（予定込み）' : ''}</div><div class="goal-left">${yen(Math.round(cur.avg))}<small> /月</small></div></div><span class="a3-badge ${cur.over ? 'ng' : 'ok'}">${cur.over ? '上限超え' : 'OK'}</span></div>`
       + `<div class="goal-sub"><span>上限 <b>${yen(Math.floor(lim))}</b> /月（${fmt(L / 10000)}万円÷12）</span><span>${cur.over ? '超えている額' : `${cm}月にあと`} <b>${yen(Math.abs(room))}</b>${cur.over ? '（3か月合計）' : 'まで'}</span></div>`
       + `<div class="a3-mini">${cur.ms.map(o => `<span><i>${o.m}月</i>${yen(o.a.amt)}</span>`).join('')}</div>`
@@ -1657,6 +1676,7 @@ html.gate-open body{padding-bottom:0}
   $('sPresets').addEventListener('change', e => { settings.presets = e.target.value.replace(/〜|~/g, '-').trim(); saveSettings(); });
   $('sLines').addEventListener('change', e => { settings.lines = e.target.value.split(/[,、\s]+/).map(s => toInt(s)).filter(v => v > 0).slice(0, 8); saveSettings(); });
   [['sClose','closeDay'],['sPayOff','payOffset'],['sPayDay','payDay']].forEach(([id, key]) => $(id).addEventListener('change', e => { settings[key] = +e.target.value; saveSettings(); }));
+  $('avg3').addEventListener('click', e => { const b = e.target.closest('#a3Seg button[data-v]'); if (!b) return; a3Mode = b.dataset.v; try { localStorage.setItem('baito-a3mode', a3Mode); } catch(_) {} renderAvg3(); });
   $('avgLimitSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.avgLimit = +b.dataset.v; saveSettings(); } });
   $('startTabSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.startTab = b.dataset.v; saveSettings(); } });
   $('weekStartSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ settings.weekStart = +b.dataset.v; saveSettings(); } });
