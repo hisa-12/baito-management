@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '6.5', date: '2026/12/01 11:19' };
+window.APP_VERSION = { no: '6.9', date: '2026/12/22 19:35' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -71,6 +71,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .msg.bad{color:var(--danger);font-weight:700}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .err{font-size:13px;color:var(--danger);margin:0}
+.imp-rm-h{font-size:13px;font-weight:800;color:var(--danger);margin:6px 2px 0}
+.shift.imp.rm{opacity:.85}
+.shift.imp.rm .tm{text-decoration:line-through;text-decoration-color:var(--danger)}
+.tag.rm{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.warn-note{white-space:pre-line;font-size:12.5px;font-weight:700;color:var(--coin-deep);background:var(--coin-soft);border-radius:8px;padding:6px 10px;margin:0}
 .btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px}
 .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
 :root[data-theme="dark"] .btn.primary{color:#0f1715}
@@ -111,12 +116,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cal-nav button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;width:36px;height:36px;font-size:18px;font-weight:700;flex:none}
 .cal-nav b{font-family:var(--font-display);font-size:17px}
 .cal-nav .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.upd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--coin-soft);border:1.5px solid var(--coin);border-radius:12px;padding:8px 10px 8px 14px;font-size:13px;font-weight:700;color:var(--coin-deep)}
+.upd .btn{padding:6px 12px;font-size:13px;white-space:nowrap}
+.cal-nav .cost-due{width:auto;height:auto;line-height:1.4;margin:6px auto 0;display:block;border:1.5px solid var(--coin);background:var(--coin-soft);color:var(--coin-deep);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800}
 .cal-nav .s strong{color:var(--ink);font-size:18px;font-family:var(--font-display)}
 .ms-row{display:flex;justify-content:center;gap:4px 14px;flex-wrap:wrap;margin-top:4px}
 .ms-row span{display:flex;flex-direction:column;align-items:center;line-height:1.3}
 .ms-row b{color:var(--ink);font-size:13px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.15fr);gap:3px}
 .cal-h{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0}
+.cal-d .dmore{font-size:10px;font-weight:800;color:var(--muted);line-height:1.1}
+.pay .due{color:var(--coin-deep);font-weight:800;background:var(--coin-soft);border-radius:6px;padding:0 5px}
 .cal-h.sun{color:var(--danger)} .cal-h.sat{color:var(--teal)}
 .cal-d{border:1.5px solid transparent;border-radius:8px;padding:3px 1px 4px;min-height:48px;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;align-items:center;background:var(--bg);color:var(--ink);font:inherit;min-width:0;cursor:pointer}
 .cal-d .dn{font-size:11px;color:var(--muted);line-height:1.2}
@@ -187,7 +197,7 @@ tr.future td{color:var(--muted)}
 .goal-sub b{color:var(--ink)}
 .line{display:flex;flex-direction:column;gap:4px;padding-top:6px}
 .line-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:700}
-.line-top .r{color:var(--muted);font-variant-numeric:tabular-nums}
+.line-top .r{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .line-top .r.over{color:var(--danger)}
 .bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:999px;background:var(--teal);transition:width .4s}
@@ -339,6 +349,7 @@ html.gate-open body{padding-bottom:0}
     height:calc(100vh - 8px - var(--top-extra) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     height:calc(100dvh - 8px - var(--top-extra) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))}
   .wrap > header{grid-column:1 / -1;padding:2px 2px 10px}
+  .wrap > .upd{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;width:min(560px,90vw);box-shadow:0 6px 20px var(--glass-shadow)}
   .col{display:flex;flex-direction:column;gap:22px;min-width:0;height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 6px 24px 2px;box-sizing:border-box;scrollbar-width:thin}
   .col-side{grid-column:1;grid-row:2 / 4}
   .col-main{grid-column:2;grid-row:3}
@@ -481,6 +492,7 @@ html.gate-open body{padding-bottom:0}
     <span class="job" id="jobName"></span>
     <div class="status" id="syncStatus" role="status"><span class="dot" aria-hidden="true"></span><span id="syncText">この端末に保存中</span></div>
   </header>
+  <div class="upd" id="updBar" hidden><span id="updText">新しいバージョンがあります</span><button class="btn primary" type="button" id="updBtn">更新する</button></div>
 
   <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
     <button type="button" data-tab="cal" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>カレンダー</span></button>
@@ -544,6 +556,7 @@ html.gate-open body{padding-bottom:0}
             <option value="trans">給与＋交通費</option>
             <option value="net">実質</option>
             <option value="work">勤務時間</option>
+            <option value="d">勤務日数</option>
             <option value="n">勤務回数</option>
             <option value="wage">平均時給</option>
           </select></span></span>
@@ -572,7 +585,7 @@ html.gate-open body{padding-bottom:0}
         <div class="chart-sum" id="chartSum"></div>
         <div class="chart-tip" id="chartTip" hidden></div><div class="chart-tip-line" id="chartTipLine" hidden></div>
         <div class="chart-wrap"><svg id="chart" viewBox="0 0 360 180" role="img" aria-label="月ごとの給与の棒グラフ"></svg></div>
-        <p class="hint" style="margin:0">勤務した日で集計（給料日ではありません）。薄い棒＝これからの予定を含む期間。点線＝勤務した期間の平均。</p>
+        <p class="hint" style="margin:0"><span id="chartBasisHint">働いた日で集計</span>。薄い棒＝これからの予定を含む期間。点線＝勤務した期間の平均。</p>
       </div>
     </details>
   </div>
@@ -698,6 +711,9 @@ html.gate-open body{padding-bottom:0}
           <li>Scriptableでそのスクリプトを1回実行し、バイト帳と同じメールアドレスとパスワードを入れる（このiPhoneのキーチェーンに保存されます）</li>
           <li>ショートカットアプリ →「オートメーション」→「＋」→「特定の時刻」（毎日・すぐに実行）→「新規の空のオートメーション」→ Scriptableの「Run Script」で「バイト帳に自動で送る」を選ぶ（Run In App はオフのまま）</li>
         </ol>
+        <p class="pref-k" style="margin-top:10px">交通費の入力の通知</p>
+        <p class="msg">どちらのスクリプトも、実行したときに<b>この先7日分のバイトについて、終わってから30分後に「交通費を入れましょう」の通知</b>を予約します。通知をタップするとそのシフトが開き、「実際の交通費」の欄にすぐ入力できます。毎日の自動実行にしておけば、新しいバイトにも通知が付きます。予定が消えたら通知も取り消されます。</p>
+        <p class="msg">※ はじめての時はScriptableの通知を「許可」してください。時間や日数はスクリプトの上の方（NOTIFY_…）で変えられます。スクリプトを新しくしたら、Scriptableの中身を貼り替えてください。</p>
         <button class="btn" id="copyAutoScript" type="button">自動用スクリプトをコピー</button>
         <p class="msg" id="copyAutoMsg" aria-live="polite"></p>
       </div>
@@ -766,6 +782,7 @@ html.gate-open body{padding-bottom:0}
       <div class="field"><label for="fWage">時給（円）</label><input id="fWage" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label for="fTrans">支給の交通費（円）</label><input id="fTrans" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label for="fCost">実際の交通費（円）</label><input id="fCost" inputmode="numeric" autocomplete="off" placeholder="未入力"></div>
+      <div class="field wide" id="costHintBox" hidden><div class="chips" id="costHint"></div></div>
       <div class="field wide"><label>手当</label><div class="chips" id="fAllow">
         <button class="chip" type="button" data-a="meal1">食事なし 1食 ¥800</button><button class="chip" type="button" data-a="meal2">食事なし 2食 ¥1,600</button>
         <button class="chip" type="button" data-a="rain">雨天 ¥500</button><button class="chip" type="button" data-a="kake">掛け持ち ¥500</button><button class="chip" type="button" data-a="koko">ココ特！ ¥3,000</button></div></div>
@@ -782,6 +799,7 @@ html.gate-open body{padding-bottom:0}
       <div class="result netbox wide2"><span class="lbl">実質もらえる額（給与＋手当＋交通費の差額。実費が未入力なら差額0）</span><span class="big" id="pvNet">—</span></div>
     </div>
     <p class="hint" id="pvSub"></p>
+    <p class="warn-note" id="pvWarn" hidden></p>
     <p class="err" id="edErr" hidden></p>
     <div class="ed-actions">
       <button class="btn primary" id="edSave" type="button">保存</button>
@@ -859,12 +877,14 @@ html.gate-open body{padding-bottom:0}
   const lsGet = k => { try { return localStorage.getItem(k); } catch(_) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(_) {} };
 
-  /* ---- 祝日（2026・2027年） ---- */
+  /* ---- 祝日（2026〜2028年） ---- */
   const HOLIDAYS = new Set([
     '2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06',
     '2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23',
     '2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05',
-    '2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23'
+    '2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23',
+    '2028-01-01','2028-01-10','2028-02-11','2028-02-23','2028-03-20','2028-04-29','2028-05-03','2028-05-04','2028-05-05',
+    '2028-07-17','2028-08-11','2028-09-18','2028-09-22','2028-10-09','2028-11-03','2028-11-23'
   ]);
   /* ---- 給料表（株式会社ライブパワー・2026年10月1日現在） ---- */
   const JOBS = {
@@ -971,14 +991,16 @@ html.gate-open body{padding-bottom:0}
     return { work, night: rn + on, over: od + on, base, allow, pay: base + allow, guaranteed, minH, bonus, trans, cost,
       diff: cost == null ? null : trans - cost, net: base + allow + (cost == null ? 0 : trans - cost) };   // 実費が未入力なら差額0とみなす
   }
-  const sumOf = list => list.reduce((a, sh) => { const c = calc(sh); a.days++; a.work += c.work; a.pay += c.pay; a.trans += c.trans; a.cost += c.cost || 0; a.diff += c.diff || 0; a.net += c.net; if (c.cost == null) a.noCost++; return a; }, {days:0, work:0, pay:0, trans:0, cost:0, diff:0, net:0, noCost:0});
+  const sumOf = list => { const r = list.reduce((a, sh) => { const c = calc(sh); a.days++; a.ds.add(sh.date); a.work += c.work; a.pay += c.pay; a.trans += c.trans; a.cost += c.cost || 0; a.diff += c.diff || 0; a.net += c.net; if (c.cost == null) a.noCost++; return a; }, {days:0, ds:new Set(), work:0, pay:0, trans:0, cost:0, diff:0, net:0, noCost:0}); r.wdays = r.ds.size; return r; };
+  // 日数（同じ日は1日）と回数（シフトの数）
+  const dayN = s => `${s.wdays}日・${s.days}回`;
   // カレンダーの金額の出し方（給与のみ／交通費込み／実質）
   const MONEY_LABEL = {pay: '給与', trans: '給与＋交通費', net: '実質'};
   const moneyOf = c => settings.moneyView === 'trans' ? c.pay + c.trans : settings.moneyView === 'net' ? c.net : c.pay;
   const signed = n => (n < 0 ? '−' : '+') + yen(Math.abs(n));
   const transLine = c => `交通費 ${yen(c.trans)}` + (c.cost == null ? '・実費未入力' : `・実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`);
-  function payCol(c){
-    const costTxt = c.cost == null ? '実費 未入力' : `実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`;
+  function payCol(c, sh){
+    const costTxt = c.cost == null ? (sh && sh.date <= today() ? '<span class="due">実費 未入力</span>' : '実費 未入力') : `実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`;
     return `<div class="pay"><div class="ml">${MONEY_LABEL[settings.moneyView]}</div><b>${yen(moneyOf(c))}</b>`
       + `<div class="sb">交通費 ${yen(c.trans)}</div><div class="sb">${costTxt}</div>`
       + (settings.moneyView === 'net' ? `<div class="sb">給与 ${yen(c.pay)}</div>` : `<div class="sb">実質 ${yen(c.net)}</div>`) + `</div>`;
@@ -1094,8 +1116,9 @@ html.gate-open body{padding-bottom:0}
     document.querySelectorAll('#calViewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === settings.calView ? 'true' : 'false'));
     const mv = settings.moneyView, mTotal = mv === 'trans' ? s.pay + s.trans : mv === 'net' ? s.net : s.pay;
     $('calMonthSum').innerHTML = s.days
-      ? `<div>月の${MONEY_LABEL[mv]} <strong>${yen(mTotal)}</strong></div><div class="ms-row"><span>勤務<b>${s.days}日</b></span><span>時間<b>${hmShort(s.work)}</b></span><span>交通費<b>${yen(s.trans)}</b></span><span>実費<b>${yen(s.cost)}</b></span><span>差額<b class="${s.diff < 0 ? 'neg' : 'pos'}">${signed(s.diff)}</b></span></div>`
-        + (s.noCost ? `<div class="s" style="margin-top:2px">実費が未入力のシフトが${s.noCost}件あります（差額0円として計算）</div>` : '')
+      ? `<div>月の${MONEY_LABEL[mv]} <strong>${yen(mTotal)}</strong></div><div class="ms-row"><span>勤務<b>${dayN(s)}</b></span><span>時間<b>${hmShort(s.work)}</b></span><span>交通費<b>${yen(s.trans)}</b></span><span>実費<b>${yen(s.cost)}</b></span><span>差額<b class="${s.diff < 0 ? 'neg' : 'pos'}">${signed(s.diff)}</b></span></div>`
+        + (s.noCost ? (() => { const due = list.filter(sh => sh.date <= t && (sh.cost == null || sh.cost === '')).length;
+            return `<div class="s" style="margin-top:2px">実費が未入力のシフトが${s.noCost}件あります（差額0円として計算）</div>` + (due ? `<button type="button" class="cost-due" id="costDue">実費を入れる（終わったバイト ${due}件）›</button>` : ''); })() : '')
       : 'この月のシフトはまだありません';
     document.querySelectorAll('#moneySeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mv ? 'true' : 'false'));
     let h = Array.from({length: 7}, (_, i) => { const wd = (settings.weekStart + i) % 7; return `<div class="cal-h${wd===0?' sun':wd===6?' sat':''}">${WD[wd]}</div>`; }).join('') + '<div class="cal-h">週計</div>';
@@ -1107,7 +1130,7 @@ html.gate-open body{padding-bottom:0}
         const k = dayKey(cur), ss = shiftsOn(k), w = cur.getDay();
         ss.forEach(sh => { const c = calc(sh); wPay += moneyOf(c); wMin += c.work; wAny = true; });
         const cls = ['cal-d', cur.getMonth() !== calM ? 'out' : '', k === t ? 'today' : '', k === calSel ? 'sel' : '', isRedDay(k) ? 'sun' : w === 6 ? 'sat' : '', ss.length ? 'has' : ''].filter(Boolean).join(' ');
-        const dv = ss.slice(0, 2).map(sh => cellText(sh, k, t)).join('');
+        const dv = ss.slice(0, 2).map(sh => cellText(sh, k, t)).join('') + (ss.length > 2 ? `<span class="dmore">+${ss.length - 2}</span>` : '');
         h += `<button type="button" class="${cls}" data-k="${k}" aria-label="${cur.getMonth()+1}月${cur.getDate()}日 ${ss.length ? ss.length + '件のシフト' : 'シフトなし'}"><span class="dn">${cur.getDate()}</span>${dv}</button>`;
         cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
       }
@@ -1121,12 +1144,21 @@ html.gate-open body{padding-bottom:0}
           const c = calc(sh);
           return `<div class="shift" data-id="${esc(sh.id)}" role="button" tabindex="0"><div><div class="tm">${sh.start}〜${sh.end}${tagsOf(sh, c)}</div>`
             + `<div class="sb">${jobLabel(sh)}${hm(c.work)}${brkTxt(sh)}・時給${yen(sh.wage)}${c.allow ? '・手当' + yen(c.allow) : ''}${cleanExtras(sh.extras).length ? '（' + esc(cleanExtras(sh.extras).map(x => x.name || 'その他').join('・')) + '）' : ''}${sh.memo ? '・' + esc(sh.memo) : ''}</div></div>`
-            + payCol(c) + `</div>`;
+            + payCol(c, sh) + `</div>`;
         }).join('') : '<div class="empty-note">シフトはありません</div>');
   }
   function moveMonth(n){ calM += n; while (calM < 0){ calM += 12; calY--; } while (calM > 11){ calM -= 12; calY++; } render(); }
   $('moneySeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== settings.moneyView){ settings.moneyView = b.dataset.v; saveSettings(true); } });
   $('calViewSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== settings.calView){ settings.calView = b.dataset.v; saveSettings(true); } });
+  // 実費が未入力の、終わったバイトを古い順に開く（保存したら次のものへ）
+  let costQueue = false;
+  function openNextDue(){
+    const t = today(), due = shiftsInMonth(calY, calM).filter(sh => sh.date <= t && (sh.cost == null || sh.cost === ''));
+    if (!due.length){ costQueue = false; return showToast('この月の実費はすべて入力しました', false); }
+    costQueue = true; calSel = due[0].date; render(); openEditor(due[0]);
+    setTimeout(() => { const c = $('fCost'); c.scrollIntoView({block: 'center'}); c.focus(); }, 350);
+  }
+  $('calMonthSum').addEventListener('click', e => { if (e.target.closest('#costDue')) openNextDue(); });
   $('calPrev').addEventListener('click', () => moveMonth(-1));
   $('calNext').addEventListener('click', () => moveMonth(1));
   $('listPrev').addEventListener('click', () => moveMonth(-1));
@@ -1145,13 +1177,13 @@ html.gate-open body{padding-bottom:0}
   function renderList(){
     const list = shiftsInMonth(calY, calM), s = sumOf(list), t = today();
     $('listTitle').textContent = `${calY}年${calM + 1}月`;
-    $('listSub').textContent = s.days ? `${s.days}日・${hmShort(s.work)}・給与 ${yen(s.pay)}・交通費 ${yen(s.trans)}・実費 ${yen(s.cost)}・実質 ${yen(s.net)}` : '';
+    $('listSub').textContent = s.days ? `${dayN(s)}・${hmShort(s.work)}・給与 ${yen(s.pay)}・交通費 ${yen(s.trans)}・実費 ${yen(s.cost)}・実質 ${yen(s.net)}` : '';
     if (!list.length){ $('listBox').innerHTML = '<div class="empty-note">この月のシフトはありません。右下の ＋ から追加できます</div>'; return; }
     $('listBox').innerHTML = list.map(sh => {
       const c = calc(sh);
       return `<div class="shift${sh.date > t ? ' future' : ''}" data-id="${esc(sh.id)}" role="button" tabindex="0"><div><div class="dl">${dayLabel(sh.date)}${tagsOf(sh, c)}</div><div class="tm">${sh.start}〜${sh.end}</div>`
         + `<div class="sb">${jobLabel(sh)}${hm(c.work)}${brkTxt(sh)}${sh.memo ? '・' + esc(sh.memo) : ''}</div></div>`
-        + payCol(c) + `</div>`;
+        + payCol(c, sh) + `</div>`;
     }).join('');
   }
   $('listBox').addEventListener('click', e => { const r = e.target.closest('.shift'); if (r) openEditor(shifts[r.dataset.id]); });
@@ -1182,27 +1214,34 @@ html.gate-open body{padding-bottom:0}
     }
     // 次の給料日は大きく、ほかは新しい順に1行ずつ。古い給料日は「もっと見る」で開く
     const wd = pd => WD[new Date(pd.y, pd.m - 1, pd.d).getDay()];
-    const next = items.find(x => !x.paid);
+    let next = items.find(x => !x.paid);
+    // 本当の次の給料日（年をまたいでも探す）。年末（12/26〜）は来年の分になるので、今年を見ているときはそれを出す
+    const ng = {};
+    for (const sh of all()){ const pi = periodInfo(sh.date), pk = `${pi.pay.y}-${pad(pi.pay.m)}-${pad(pi.pay.d)}`; if (pk > t) (ng[pi.key] ||= {pd: pi.pay, label: pi.label, list: [], pk}).list.push(sh); }
+    const nk = Object.keys(ng).sort((a, b) => ng[a].pk.localeCompare(ng[b].pk))[0], realNextPk = nk ? ng[nk].pk : '';
+    if (!next && sumYear === +t.slice(0, 4)){
+      if (nk){ const g = ng[nk]; slipGroups[nk] = g; next = {k: nk, g, s: sumOf(g.list), paid: false, sl: slips[nk], pk: g.pk, nextYear: true}; }
+    }
     const rest = items.filter(x => x !== next).sort((a, b) => b.pk.localeCompare(a.pk));
     const SHOW = 4, hidden = periodsAll ? 0 : Math.max(0, rest.filter(x => x.paid).length - SHOW);
     let shownPaid = 0, html = '', curMonth = '', rowsHtml = '';
     const flush = () => { if (rowsHtml){ html += `<div class="pd-month">${curMonth}</div><div class="pd-list">${rowsHtml}</div>`; rowsHtml = ''; } };
     if (next){
       const n = next;
-      html += `<div class="pd-next" data-key="${n.k}" role="button" tabindex="0"><span class="k">次の給料日（予定）</span><span class="dt">${n.g.pd.m}/${n.g.pd.d}<small>（${wd(n.g.pd)}）</small></span>`
-        + `<span class="am">${yen(n.s.pay + n.s.trans)}</span><span class="in">${n.g.label}の勤務・${n.s.days}回</span><span class="bd"><span><i>給与・手当</i>${yen(n.s.pay)}</span><span><i>交通費</i>${yen(n.s.trans)}</span><span class="nt"><i>実質</i>${yen(n.s.net)}${n.s.noCost ? `<i class="w">実費未入力 ${n.s.noCost}回</i>` : ''}</span></span></div>`;
+      html += `<div class="pd-next" data-key="${n.k}" role="button" tabindex="0"><span class="k">${n.pk === realNextPk ? `次の給料日（予定${n.nextYear ? `・${n.g.pd.y}年` : ''}）` : `${sumYear}年の最初の給料日（予定）`}</span><span class="dt">${n.g.pd.m}/${n.g.pd.d}<small>（${wd(n.g.pd)}）</small></span>`
+        + `<span class="am">${yen(n.s.pay + n.s.trans)}</span><span class="in">${n.g.label}の勤務・${dayN(n.s)}</span><span class="bd"><span><i>給与・手当</i>${yen(n.s.pay)}</span><span><i>交通費</i>${yen(n.s.trans)}</span><span class="nt"><i>実質</i>${yen(n.s.net)}${n.s.noCost ? `<i class="w">実費未入力 ${n.s.noCost}回</i>` : ''}</span></span></div>`;
     }
     for (const x of rest){
       if (x.paid){ if (shownPaid >= SHOW && !periodsAll) continue; shownPaid++; }
       const mLabel = `${x.g.pd.m}月`;
       if (mLabel !== curMonth){ flush(); curMonth = mLabel; }
       rowsHtml += `<div class="pd-row${x.paid ? '' : ' future'}" data-key="${x.k}" role="button" tabindex="0"><span class="dt">${x.g.pd.m}/${x.g.pd.d}<small>${wd(x.g.pd)}曜</small></span>`
-        + `<span class="in">${x.g.label}の勤務<br>${x.s.days}回・${hmShort(x.s.work)}</span><span class="am"><b>${yen(x.s.pay + x.s.trans)}</b>${x.badge}</span></div>`;
+        + `<span class="in">${x.g.label}の勤務<br>${dayN(x.s)}・${hmShort(x.s.work)}</span><span class="am"><b>${yen(x.s.pay + x.s.trans)}</b>${x.badge}</span></div>`;
     }
     flush();
     if (hidden) html += `<button class="pd-more" type="button" id="pdMore">これより前の給料日を表示（${hidden}件）</button>`;
     else if (periodsAll && rest.filter(x => x.paid).length > SHOW) html += `<button class="pd-more" type="button" id="pdMore">閉じる</button>`;
-    $('periods').innerHTML = items.length ? html : `<div class="empty-note">${sumYear}年に支給されるシフトはまだありません</div>`;
+    $('periods').innerHTML = items.length || next ? html : `<div class="empty-note">${sumYear}年に支給されるシフトはまだありません</div>`;
 
     const lines = settings.lines.slice().sort((a, b) => a - b);
     let lh = '';
@@ -1294,7 +1333,7 @@ html.gate-open body{padding-bottom:0}
     slipKey = k;
     const sl = slips[k];
     $('slipTitle').textContent = `${g.pd.m}/${g.pd.d} 支給分の給与明細`;
-    { const s = sumOf(g.list); $('slipSub').textContent = `${g.label}の勤務分（${g.list.length}回・${hmShort(s.work)}）・交通費の差額 ${signed(s.diff)} → 実質 ${yen(s.net)}`; }
+    { const s = sumOf(g.list); $('slipSub').textContent = `${g.label}の勤務分（${dayN(s)}・${hmShort(s.work)}）・交通費の差額 ${signed(s.diff)} → 実質 ${yen(s.net)}`; }
     $('slGross').value = sl ? fmt(sl.gross) : '';
     $('slTrans').value = sl ? fmt(sl.trans) : '';
     $('slNet').value = sl && sl.net != null ? fmt(sl.net) : '';
@@ -1356,7 +1395,7 @@ html.gate-open body{padding-bottom:0}
 
   /* ---- 集計のグラフ（コイン帳と同じ形）：日／週／月／年 ---- */
   const lsG = k => lsGet('baito-chart-' + k), lsS = (k, v) => lsSet('baito-chart-' + k, v);
-  const METRICS = {pay: '給与', trans: '給与＋交通費', net: '実質', work: '勤務時間', n: '勤務回数', wage: '平均時給'};
+  const METRICS = {pay: '給与', trans: '給与＋交通費', net: '実質', work: '勤務時間', d: '勤務日数', n: '勤務回数', wage: '平均時給'};
   let chartRange = [7, 14, 30].includes(+lsG('range')) ? +lsG('range') : 14;
   let chartUnit = ['day','week','month','year'].includes(lsG('unit')) ? lsG('unit') : 'month';
   let chartMetric = METRICS[lsG('metric')] ? lsG('metric') : 'pay';
@@ -1412,6 +1451,7 @@ html.gate-open body{padding-bottom:0}
   }
   function renderChart(){
     const U = UNIT[chartUnit], count = U.count(), M = chartMetric, t = today();
+    $('chartBasisHint').textContent = chartBasis === 'pay' ? '給料日で集計（その期間に支給される分）' : '働いた日で集計（給料日ではありません）';
     document.querySelectorAll('#chartBasis button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === chartBasis ? 'true' : 'false'));
     document.querySelectorAll('#chartUnit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === chartUnit ? 'true' : 'false'));
     document.querySelectorAll('#chartRange button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === chartRange ? 'true' : 'false'));
@@ -1420,13 +1460,13 @@ html.gate-open body{padding-bottom:0}
     $('chartTitle').textContent = `${U.name}ごとの`;
     const per = new Map();
     for (const sh of all()){
-      const dt = chartDate(sh), k = bucketKey(chartUnit, dt), a = per.get(k) || {n: 0, pay: 0, trans: 0, net: 0, work: 0, plan: 0}, c = calc(sh);
-      a.n++; a.pay += c.pay; a.trans += c.trans; a.net += c.net; a.work += c.work; if (dt > t) a.plan++; per.set(k, a);
+      const dt = chartDate(sh), k = bucketKey(chartUnit, dt), a = per.get(k) || {n: 0, ds: new Set(), pay: 0, trans: 0, net: 0, work: 0, plan: 0}, c = calc(sh);
+      a.n++; a.ds.add(sh.date); a.pay += c.pay; a.trans += c.trans; a.net += c.net; a.work += c.work; if (dt > t) a.plan++; per.set(k, a);
     }
-    const valueOf = a => !a || !a.n ? null : M === 'pay' ? a.pay : M === 'trans' ? a.pay + a.trans : M === 'net' ? a.net : M === 'work' ? a.work : M === 'n' ? a.n : (a.work ? a.pay / (a.work / 60) : null);
+    const valueOf = a => !a || !a.n ? null : M === 'pay' ? a.pay : M === 'trans' ? a.pay + a.trans : M === 'net' ? a.net : M === 'work' ? a.work : M === 'n' ? a.n : M === 'd' ? a.ds.size : (a.work ? a.pay / (a.work / 60) : null);
     const isRatio = M === 'wage';
-    const fmtAxis = v => M === 'work' ? `${+(v / 60).toFixed(1)}h` : M === 'n' ? fmt(v) : compact(v);
-    const fmtFull = v => v == null ? '—' : M === 'work' ? hm(Math.round(v)) : M === 'n' ? `${+v.toFixed(1)}回` : yen(v);
+    const fmtAxis = v => M === 'work' ? `${+(v / 60).toFixed(1)}h` : M === 'n' || M === 'd' ? fmt(v) : compact(v);
+    const fmtFull = v => v == null ? '—' : M === 'work' ? hm(Math.round(v)) : M === 'n' ? `${+v.toFixed(1)}回` : M === 'd' ? `${+v.toFixed(1)}日` : yen(v);
     const days = [];
     for (let i = count - 1; i >= 0; i--){
       const back = chartOff + i, start = bucketStart(chartUnit, back), k = startKey(chartUnit, start), a = per.get(k);
@@ -1460,6 +1500,7 @@ html.gate-open body{padding-bottom:0}
     $('chart').innerHTML = g;
     const tipVal = v => M === 'work' ? (() => { const h = Math.floor(v / 60), m = Math.round(v % 60); return (h ? `<b>${h}</b><small>時間</small>` : '') + (m || !h ? `<b>${m}</b><small>分</small>` : ''); })()
       : M === 'n' ? `<b>${Number.isInteger(v) ? fmt(v) : v.toFixed(1)}</b><small>回</small>`
+      : M === 'd' ? `<b>${Number.isInteger(v) ? fmt(v) : v.toFixed(1)}</b><small>日</small>`
       : M === 'wage' ? `<b>${fmt(v)}</b><small>円/時</small>` : `<b>${fmt(v)}</b><small>円</small>`;
     const tipDate = d => {
       const st = d.start, en = bucketEnd(chartUnit, st);
@@ -1475,7 +1516,7 @@ html.gate-open body{padding-bottom:0}
       if (si < 0){ tip.hidden = line.hidden = true; sum.classList.remove('off'); return; }
       sum.classList.add('off');
       const d = days[si];
-      tip.innerHTML = `<span class="tl">${METRICS[M]}</span><span class="tv">${tipVal(d.v)}</span><span class="td">${tipDate(d)}・${d.n}回${d.plan ? `（うち予定${d.plan}回）` : ''}</span>`;
+      tip.innerHTML = `<span class="tl">${METRICS[M]}</span><span class="tv">${tipVal(d.v)}</span><span class="td">${tipDate(d)}・${d.a ? d.a.ds.size : 0}日・${d.n}回${d.plan ? `（うち予定${d.plan}回）` : ''}</span>`;
       tip.hidden = line.hidden = false;
       const card = $('secChart').getBoundingClientRect(), svg = $('chart').getBoundingClientRect(), sc = svg.width / W;
       const bx = svg.left - card.left + (L + step * si + step / 2) * sc;
@@ -1498,10 +1539,10 @@ html.gate-open body{padding-bottom:0}
     $('chartToday').hidden = chartOff === 0;
     const nm = chartUnit === 'day' ? `${count}日間` : `${count}${chartUnit === 'week' ? '週' : chartUnit === 'month' ? 'か月' : '年'}間`;
     const unitN = chartUnit === 'month' ? 'か月' : U.name;
-    const tot = {n: 0, pay: 0, trans: 0, net: 0, work: 0, plan: 0}; worked.forEach(d => { for (const k2 in tot) tot[k2] += d.a[k2]; });
+    const tot = {n: 0, pay: 0, trans: 0, net: 0, work: 0, plan: 0}; worked.forEach(d => { for (const k2 in tot) tot[k2] += d.a[k2]; }); tot.ds = new Set(); worked.forEach(d => d.a.ds.forEach(x => tot.ds.add(x)));
     $('chartSum').innerHTML = worked.length
       ? `<span class="tl">${nm}${isRatio ? '全体の' + METRICS[M] : 'の合計'}${tot.plan ? '（予定込み）' : ''}</span><span class="tv">${tipVal(valueOf(tot))}</span>`
-        + `<span class="td">${worked.length > 1 ? `点線＝勤務した${unitN}の平均 ${fmtFull(avg)}（${worked.length}${unitN}）` : `${tot.n}回勤務`}</span>`
+        + `<span class="td">${worked.length > 1 ? `点線＝勤務した${unitN}の平均 ${fmtFull(avg)}（${worked.length}${unitN}）` : `${tot.ds.size}日・${tot.n}回勤務`}</span>`
       : `<span class="tl">${nm}</span><span class="tv"><b>—</b></span><span class="td">シフトはありません</span>`;
   }
   function shiftChart(n){
@@ -1574,9 +1615,10 @@ html.gate-open body{padding-bottom:0}
     $('fBrkBox').hidden = !settings.useBreak;
     $('edDel').hidden = !sh; resetDel(); $('edErr').hidden = true;
     $('sheet').hidden = false;
-    preview();
+    preview(); paintCostHint();
   }
   function closeEditor(){ $('sheet').hidden = true; editing = null; }
+  const cancelEditor = () => { costQueue = false; closeEditor(); };
   function formShift(){
     return { id: editing ? editing.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       date: $('fDate').value, start: $('fStart').value, end: $('fEnd').value,
@@ -1584,11 +1626,29 @@ html.gate-open body{padding-bottom:0}
       meals: fMeals, rain: fRain, kake: fKake, koko: fKoko, ensei: 0, extras: readExtras(), cost: $('fCost').value.trim() === '' ? null : (toInt($('fCost').value) || 0), memo: $('fMemo').value.trim().slice(0, 60),
       ...(editing && editing.title ? {title: editing.title} : {}), ...(editing && editing.work ? {work: editing.work} : {}) };
   }
+  // 同じ会場で前に入れた実費を、ワンタップで入れられるようにする
+  const venueOf = sh => { const at = (String(sh.memo || '').split('＠')[1] || '').split('／')[0].trim(), f = venueFare(`${at} ${sh.title || ''} ${sh.memo || ''}`); return f ? f.k : at ? normV(at) : ''; };
+  function paintCostHint(){
+    const cur = formShift(), v = venueOf(editing || cur), out = [];
+    if (v){
+      const prev = all().filter(o => o.id !== cur.id && o.cost != null && o.cost !== '' && venueOf(o) === v).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (prev) out.push(`<button class="chip" type="button" data-c="${+prev.cost}">前回と同じ ${yen(+prev.cost)}（${dayLabel(prev.date).replace(/（.）/, '')}・同じ会場）</button>`);
+    }
+    const tr = toInt($('fTrans').value) || 0;
+    if (tr && !out.some(x => x.includes(`data-c="${tr}"`))) out.push(`<button class="chip" type="button" data-c="${tr}">支給と同じ ${yen(tr)}</button>`);
+    $('costHint').innerHTML = out.join(''); $('costHintBox').hidden = !out.length;
+  }
+  $('costHint').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; $('fCost').value = fmt(+b.dataset.c); preview(); });
   function preview(){
     const sh = formShift();
     document.querySelectorAll('#presetChips .chip').forEach(c => { const [a, z] = c.dataset.p.split('-').map(x => x.padStart(5, '0')); c.classList.toggle('on', a === sh.start && z === sh.end); });
-    if (!sh.start || !sh.end){ $('pvWork').textContent = '—'; $('pvPay').textContent = '—'; $('pvNet').textContent = '—'; $('pvSub').textContent = ''; return; }
+    if (!sh.start || !sh.end){ $('pvWork').textContent = '—'; $('pvPay').textContent = '—'; $('pvNet').textContent = '—'; $('pvSub').textContent = ''; $('pvWarn').hidden = true; return; }
     const c = calc(sh);
+    // 注意：同じ日に時間が重なるシフト／時給が0円
+    const span = x => { const a = toMin(x.start); let b = toMin(x.end); if (b <= a) b += 1440; return [a, b]; };
+    const [a0, b0] = span(sh), lap = all().filter(o => o.id !== sh.id && o.date === sh.date && (() => { const [a1, b1] = span(o); return a0 < b1 && a1 < b0; })());
+    const warns = [lap.length ? `同じ日に時間が重なるシフトがあります（${lap.map(o => o.start + '〜' + o.end).join('、')}）` : '', !sh.wage ? '時給が0円になっています' : ''].filter(Boolean);
+    $('pvWarn').hidden = !warns.length; $('pvWarn').textContent = warns.map(w => '⚠ ' + w).join('\n');
     $('pvWork').textContent = hmShort(c.work);
     $('pvPay').textContent = yen(c.pay);
     $('pvNet').textContent = yen(c.net);
@@ -1596,6 +1656,7 @@ html.gate-open body{padding-bottom:0}
       `支給の交通費 ${yen(c.trans)}${c.bonus ? `（補助手当${yen(c.bonus)}込み）` : ''}`, c.cost == null ? '実費未入力' : `実費 ${yen(c.cost)}（差額 ${signed(c.diff)}）`, toMin(sh.end) <= toMin(sh.start) ? '翌日まで' : '', '15分単位で計算'].filter(Boolean).join('・');
   }
   ['fStart','fEnd','fBrk','fWage','fTrans','fCost'].forEach(id => $(id).addEventListener('input', preview));
+  $('fTrans').addEventListener('input', () => paintCostHint());
   ['fBrk','fWage','fTrans','fCost'].forEach(id => $(id).addEventListener('input', e => { const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); }));
   $('fDate').addEventListener('change', () => { paintEditor(); preview(); });
   $('fJob').addEventListener('change', () => { paintEditor(); preview(); });
@@ -1606,9 +1667,9 @@ html.gate-open body{padding-bottom:0}
     paintEditor(); preview();
   });
   $('presetChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const [a, z] = b.dataset.p.split('-'); $('fStart').value = a.padStart(5, '0'); $('fEnd').value = z.padStart(5, '0'); preview(); });
-  $('edClose').addEventListener('click', closeEditor);
-  $('edCancel').addEventListener('click', closeEditor);
-  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeEditor(); });
+  $('edClose').addEventListener('click', cancelEditor);
+  $('edCancel').addEventListener('click', cancelEditor);
+  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) cancelEditor(); });
   $('edSave').addEventListener('click', () => {
     const sh = formShift();
     const err = !/^\d{4}-\d{2}-\d{2}$/.test(sh.date) ? '日付を入れてください。' : !sh.start || !sh.end ? '開始と終了の時刻を入れてください。' : sh.start === sh.end ? '開始と終了が同じ時刻です。' : '';
@@ -1617,6 +1678,7 @@ html.gate-open body{padding-bottom:0}
     putShift(sh);
     calSel = sh.date; const [y, m] = sh.date.split('-').map(Number); calY = y; calM = m - 1;
     closeEditor(); render();
+    if (costQueue){ if (sh.cost != null) setTimeout(openNextDue, 250); else costQueue = false; }
   });
   function resetDel(){ const d = $('edDel'); d.classList.remove('armed'); d.textContent = 'このシフトを削除'; }
   $('edDel').addEventListener('click', () => {
@@ -1818,43 +1880,70 @@ html.gate-open body{padding-bottom:0}
   }
   // inboxAt：自動で届いた予定（その時刻）。0 は手動（Safariで開いた）読み込み
   let impInboxAt = 0;
+  let impRemoved = [];
   function processImport(list, inboxAt){
+    // 新しいスクリプトは {r: [読み込んだ最初の日, 最後の日], l: 予定の一覧}、前のスクリプトは一覧だけを送ってくる
+    let range = null;
+    if (list && !Array.isArray(list) && Array.isArray(list.l)){ if (Array.isArray(list.r) && list.r.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) range = list.r; list = list.l; }
     if (!Array.isArray(list)) { if (inboxAt) markInbox(inboxAt); return; }
+    const idOf = x => 'c' + String(x.k).replace(/[^A-Za-z0-9_]/g, '').slice(0, 60);
+    const inList = new Set(list.filter(x => x && typeof x.k === 'string').map(idOf));
+    const claimed = new Set();
+    const minD = list.reduce((m, x) => x && x.d && (!m || x.d < m) ? x.d : m, '');
+    const r0 = range ? range[0] : minD, r1 = range ? range[1] : list.reduce((m, x) => x && x.d && x.d > m ? x.d : m, '');
     impItems = list.filter(x => x && typeof x.k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.d) && /^\d{2}:\d{2}$/.test(x.s) && /^\d{2}:\d{2}$/.test(x.e) && x.s !== x.e)
       .map(x => {
-        const id = 'c' + x.k.replace(/[^A-Za-z0-9_]/g, '').slice(0, 60);
+        const id = idOf(x);
         const old = shifts[id];
-        const dup = !old && all().some(o => o.date === x.d && o.start === x.s);
+        // 予定の日付が変わったとき：同じ予定（IDの前半が同じ）で、今回のカレンダーにない古い日付のシフトがあれば「移動」として置きかえる
+        const pre = id.slice(0, id.lastIndexOf('_'));
+        const moved = !old && pre.length > 4 ? all().find(o => o.id !== id && o.id.startsWith(pre + '_') && !inList.has(o.id) && o.date >= r0 && o.date <= r1 && !claimed.has(o.id)) : null;
+        if (moved) claimed.add(moved.id);
+        const dup = !old && !moved && all().some(o => o.date === x.d && o.start === x.s);
         const koko = !!x.c || /ココ[特得]/.test(String(x.w || '') + String(x.t || '')), timeSame = old && old.date === x.d && old.start === x.s && old.end === x.e, kokoNew = old && koko && !old.koko;
         const fare = venueFare(`${x.l || ''} ${x.t || ''}`);
         // 前に読み込んだシフトの交通費が「いつもの金額」のままなら、表の金額に直す（自分で直した金額はそのまま）
         const fareFix = !!(old && fare && fare.amt !== +old.transport && +old.transport === settings.transport);
-        const status = old ? (timeSame && !kokoNew && !fareFix ? 'same' : 'changed') : dup ? 'dup' : 'new';
+        const status = old ? (timeSame && !kokoNew && !fareFix ? 'same' : 'changed') : moved ? 'moved' : dup ? 'dup' : 'new';
         const job = jobFromText(x.w || x.t);
         const memo = [String(x.t || ''), x.l ? '＠' + x.l : '', x.w ? '／' + x.w : ''].join('').slice(0, 60);
-        const sh = old ? {...old, date: x.d, start: x.s, end: x.e, koko: !!old.koko || koko, transport: fareFix ? fare.amt : old.transport, title: old.title || String(x.t || '').slice(0, 40), work: old.work || String(x.w || '').slice(0, 30)}
+        const mw = moved && +moved.wage === tableWage(moved.job, moved.rank, moved.date) ? (tableWage(moved.job, moved.rank, x.d) ?? moved.wage) : moved && moved.wage;
+        const sh = moved ? {...moved, id, date: x.d, start: x.s, end: x.e, wage: mw, koko: !!moved.koko || koko, title: String(x.t || '').slice(0, 40) || moved.title, work: String(x.w || '').slice(0, 30) || moved.work}
+          : old ? {...old, date: x.d, start: x.s, end: x.e, koko: !!old.koko || koko, transport: fareFix ? fare.amt : old.transport, title: old.title || String(x.t || '').slice(0, 40), work: old.work || String(x.w || '').slice(0, 30)}
           : {id, date: x.d, start: x.s, end: x.e, brk: 0, job, rank: settings.rank, wage: tableWage(job, settings.rank, x.d) ?? settings.wage, transport: fare ? fare.amt : settings.transport, meals: 0, rain: false, kake: false, koko, ensei: 0, cost: settings.cost ? settings.cost : null, memo, title: String(x.t || '').slice(0, 40), work: String(x.w || '').slice(0, 30)};
-        return {sh, old, status, timeSame, kokoNew, fare, fareFix, on: status === 'new' || status === 'changed'};
+        return {sh, old, moved, status, timeSame, kokoNew, fare, fareFix, on: status === 'new' || status === 'changed' || status === 'moved'};
       }).sort((a, b) => (a.sh.date + a.sh.start).localeCompare(b.sh.date + b.sh.start));
+    // カレンダーから消えた予定：読み込んだ範囲にある、カレンダーから読み込んだシフト（IDが c で始まる）のうち、今回の一覧にないもの
+    // （予定が1件も届かなかったときは、読み込みの失敗かもしれないので消さない）
+    impRemoved = list.length && r0 && r1 ? all().filter(o => /^c/.test(o.id) && o.date >= r0 && o.date <= r1 && !inList.has(o.id) && !claimed.has(o.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) : [];
     const show = impItems.filter(x => x.status !== 'same'), same = impItems.length - show.length;
-    if (inboxAt && !show.some(x => x.status === 'new' || x.status === 'changed')){ markInbox(inboxAt); impItems = []; return; }   // 自動のときは、変わったものがなければ何も出さない
+    if (inboxAt && !impRemoved.length && !show.some(x => x.status === 'new' || x.status === 'changed' || x.status === 'moved')){ markInbox(inboxAt); impItems = []; return; }   // 自動のときは、変わったものがなければ何も出さない
     impInboxAt = inboxAt;
-    if (!show.length) return showToast(impItems.length ? `新しい予定はありませんでした（${same}件は登録済み）` : 'カレンダーにバイトの予定がありませんでした', false);
-    $('impNote').textContent = `${inboxAt ? 'カレンダーから自動で届いた予定です。' : ''}${show.length}件の予定があります${same ? `（ほかに${same}件は登録済み）` : ''}。追加するものにチェックを入れてください。${settings.useBreak ? '休憩は0分で入るので、あとで直してください。' : ''}カレンダーから消えた予定は、バイト帳からは消えません。`;
+    if (!show.length && !impRemoved.length) return showToast(impItems.length ? `新しい予定はありませんでした（${same}件は登録済み）` : 'カレンダーにバイトの予定がありませんでした', false);
+    $('impNote').textContent = `${inboxAt ? 'カレンダーから自動で届いた予定です。' : ''}${show.length ? `${show.length}件の予定があります${same ? `（ほかに${same}件は登録済み）` : ''}。追加するものにチェックを入れてください。${settings.useBreak ? '休憩は0分で入るので、あとで直してください。' : ''}` : ''}${impRemoved.length ? `カレンダーから消えた予定が${impRemoved.length}件あります。下のボタンを押すと、バイト帳からも消えます。` : ''}日付が変わった予定は、前の日付のシフトを置きかえます。`;
     $('impList').innerHTML = show.map(x => {
       const i = impItems.indexOf(x), c = calc(x.sh);
       const tag = x.status === 'new' ? '<span class="tag p">新規</span>'
         : x.status === 'changed' ? [!x.timeSame ? `<span class="tag">時間が変わった（${x.old.start}〜${x.old.end}）</span>` : '', x.kokoNew ? '<span class="tag">ココ特！を追加</span>' : '', x.fareFix ? `<span class="tag">交通費 ${yen(x.old.transport)}→${yen(x.sh.transport)}</span>` : ''].join('')
+        : x.status === 'moved' ? `<span class="tag">日付が変わった（${dayLabel(x.moved.date)}から）</span>`
         : '<span class="tag h">同じ時間のシフトあり</span>';
       return `<label class="shift imp"><input type="checkbox" data-i="${i}"${x.on ? ' checked' : ''}><div><div class="dl">${dayLabel(x.sh.date)}${tag}</div><div class="tm">${x.sh.start}〜${x.sh.end}</div>`
         + `<div class="sb">${jobLabel(x.sh)}${esc(x.sh.memo || '')}</div><div class="sb">交通費 ${yen(x.sh.transport)}${x.fare ? `（${esc(x.fare.name)}）` : '（表にない会場）'}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></label>`;
-    }).join('');
+    }).join('') + (impRemoved.length ? `<div class="imp-rm-h">カレンダーから消えた予定（${impRemoved.length}件）</div>` + impRemoved.map(o => {
+      const c = calc(o);
+      return `<div class="shift imp rm"><div><div class="dl">${dayLabel(o.date)}<span class="tag rm">カレンダーから消えた予定</span></div><div class="tm">${o.start}〜${o.end}</div>`
+        + `<div class="sb">${jobLabel(o)}${esc(o.memo || '')}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></div>`;
+    }).join('') : '');
     paintImpOk();
     $('impSheet').hidden = false;
   }
-  function paintImpOk(){ const n = impItems.filter(x => x.on).length; $('impOk').disabled = !n; $('impOk').textContent = n ? `${n}件を追加する` : '追加する'; }
+  function paintImpOk(){
+    const n = impItems.filter(x => x.on).length, d = impRemoved.length;
+    $('impOk').disabled = !n && !d;
+    $('impOk').textContent = n && d ? `${n}件を追加・${d}件を消す` : d ? `${d}件を消す` : n ? `${n}件を追加する` : '追加する';
+  }
   $('impList').addEventListener('change', e => { const cb = e.target.closest('input[data-i]'); if (cb){ impItems[+cb.dataset.i].on = cb.checked; paintImpOk(); } });
-  const closeImport = () => { $('impSheet').hidden = true; impItems = []; if (impInboxAt){ markInbox(impInboxAt); impInboxAt = 0; } setTimeout(tryInbox, 0); };
+  const closeImport = () => { $('impSheet').hidden = true; impItems = []; impRemoved = []; if (impInboxAt){ markInbox(impInboxAt); impInboxAt = 0; } setTimeout(tryInbox, 0); };
   // 自動で届いた予定（Firestore の baitoUsers/{uid}.calInbox）を、処理済みにする
   function markInbox(at){ if (cloud && cloud.ready) cloud.home.set({calInbox: {doneAt: at}}, {merge: true}).catch(() => {}); }
   let pendingInbox = null, shiftsLoaded = false, inboxSeen = 0;
@@ -1869,15 +1958,31 @@ html.gate-open body{padding-bottom:0}
   $('impClose').addEventListener('click', closeImport);
   $('impCancel').addEventListener('click', closeImport);
   $('impOk').addEventListener('click', async () => {
-    const sel = impItems.filter(x => x.on); if (!sel.length) return;
+    const sel = impItems.filter(x => x.on), rm = impRemoved.slice(); if (!sel.length && !rm.length) return;
     $('impOk').disabled = true; $('impOk').textContent = '保存中…';
     await waitSync();   // ログインの準備ができてから保存（同期の取りこぼしを防ぐ）
-    remember('カレンダーから読み込み', sel.map(x => x.sh.id), `カレンダーから${sel.length}件を追加しました`);
-    sel.forEach(x => putShift(x.sh));
-    calSel = sel[0].sh.date; const [y, m] = calSel.split('-').map(Number); calY = y; calM = m - 1;
+    const msg = [sel.length ? `${sel.length}件を追加` : '', rm.length ? `${rm.length}件を消し` : ''].filter(Boolean).join('・');
+    remember('カレンダーから読み込み', sel.flatMap(x => x.moved ? [x.sh.id, x.moved.id] : [x.sh.id]).concat(rm.map(o => o.id)), `カレンダーから${msg}ました`.replace('追加ました', '追加しました'));
+    sel.forEach(x => { putShift(x.sh); if (x.moved) dropShift(x.moved.id); });
+    rm.forEach(o => dropShift(o.id));
+    calSel = (sel[0] ? sel[0].sh : rm[0]).date; const [y, m] = calSel.split('-').map(Number); calY = y; calM = m - 1;
     closeImport(); showTab('cal'); render();
   });
   window.addEventListener('hashchange', readImport);
+  /* ---- 通知から開いたとき（#cost=シフトID）：そのシフトを開いて「実際の交通費」に入力できるようにする ---- */
+  async function readCostLink(){
+    const m = location.hash.match(/^#cost=([A-Za-z0-9_]{1,80})/); if (!m) return;
+    try { history.replaceState(null, '', location.pathname); } catch(_) {}
+    await waitSync();
+    // 予定の確認画面が出ている間は待つ（新しいバイトなら、追加されてから開く）
+    for (let i = 0; i < 600 && !shifts[m[1]]; i++){ if (!$('impSheet') || $('impSheet').hidden) { if (i > 25) break; } await sleep(200); }
+    const sh = shifts[m[1]];
+    if (!sh) return showToast('このバイトはまだ追加されていません', false);
+    calSel = sh.date; const [y, mo] = sh.date.split('-').map(Number); calY = y; calM = mo - 1;
+    showTab('cal'); render(); openEditor(sh);
+    setTimeout(() => { const c = $('fCost'); c.scrollIntoView({block: 'center'}); c.focus(); c.select(); }, 350);
+  }
+  window.addEventListener('hashchange', readCostLink);
 
   // Scriptable用のスクリプト（このページのURLを自動で入れる）
   const scriptText = () => `// バイト帳に送る（Scriptable用）
@@ -1886,6 +1991,37 @@ const CAL_NAME = "バイト";   // カレンダーの名前
 const FROM = [2026, 9, 1];   // この日の予定から（バイトを始めた日：年, 月, 日）
 const DAYS_AHEAD = 90;       // 何日後の予定まで
 const APP_URL = "${location.origin + location.pathname}";
+const NOTIFY_COST = true;    // バイトが終わったら交通費の入力を通知する（しないなら false）
+const NOTIFY_AFTER_MIN = 30; // 終わってから何分後に通知するか
+const NOTIFY_DAYS = 7;       // 何日先のバイトまで通知を予約しておくか
+const pad = n => String(n).padStart(2, "0");
+const ymd = x => x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+
+// バイトが終わったら「実際の交通費」を入れるように通知する（この先 NOTIFY_DAYS 日分を予約）
+async function scheduleCost(events) {
+  if (!NOTIFY_COST) return;
+  const now = new Date(), until = new Date(); until.setDate(until.getDate() + NOTIFY_DAYS);
+  const want = {};
+  for (const e of events) {
+    const at = new Date(e.endDate.getTime() + NOTIFY_AFTER_MIN * 60000);
+    if (at <= now || e.startDate > until) continue;
+    const k = (e.identifier || "").replace(/[^A-Za-z0-9]/g, "").slice(-40) + "_" + ymd(e.startDate).replace(/-/g, "");
+    want["baito-cost-" + k] = { at, k, e };
+  }
+  // もう無くなった予定の通知は取り消す
+  const old = (await Notification.allPending()).filter(n => (n.identifier || "").startsWith("baito-cost-") && !want[n.identifier]).map(n => n.identifier);
+  if (old.length) Notification.removePending(old);
+  for (const id in want) {
+    const w = want[id], n = new Notification();
+    n.identifier = id;
+    n.threadIdentifier = "baito-cost";
+    n.title = "お疲れさまでした！交通費を入れましょう";
+    n.body = (w.e.startDate.getMonth() + 1) + "/" + w.e.startDate.getDate() + " " + (w.e.title || "バイト").slice(0, 30) + "：実際にかかった交通費をバイト帳に入力してください";
+    n.openURL = APP_URL + "#cost=c" + w.k;
+    n.setTriggerDate(w.at);
+    await n.schedule();
+  }
+}
 
 const cal = (await Calendar.forEvents()).find(c => c.title === CAL_NAME);
 if (!cal) {
@@ -1897,10 +2033,10 @@ if (!cal) {
 } else {
   const from = new Date(FROM[0], FROM[1] - 1, FROM[2]);
   const to = new Date(); to.setDate(to.getDate() + DAYS_AHEAD);
-  const pad = n => String(n).padStart(2, "0");
-  const ymd = x => x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
   const hm = x => pad(x.getHours()) + ":" + pad(x.getMinutes());
-  const list = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay).map(e => {
+  const evs = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay);
+  await scheduleCost(evs);
+  const list = evs.map(e => {
     const notes = e.notes || "";
     const w = (notes.match(/業務内容\\s*[:：]\\s*(.+)/) || [])[1] || "";
     return {
@@ -1910,7 +2046,7 @@ if (!cal) {
       c: /ココ[特得]/.test(notes + " " + (e.title || "")) ? 1 : 0
     };
   });
-  const b64 = Data.fromString(JSON.stringify(list)).toBase64String().replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  const b64 = Data.fromString(JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], l: list })).toBase64String().replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
   Safari.open(APP_URL + "#import=" + b64);
 }
 Script.complete();
@@ -1924,6 +2060,38 @@ const DAYS_AHEAD = 90;       // 何日後の予定まで
 const API_KEY = "${CFG.apiKey || ''}";
 const PROJECT = "${CFG.projectId || ''}";
 const K_MAIL = "baito-email", K_PASS = "baito-password";
+const APP_URL = "${location.origin + location.pathname}";
+const NOTIFY_COST = true;    // バイトが終わったら交通費の入力を通知する（しないなら false）
+const NOTIFY_AFTER_MIN = 30; // 終わってから何分後に通知するか
+const NOTIFY_DAYS = 7;       // 何日先のバイトまで通知を予約しておくか
+const pad = n => String(n).padStart(2, "0");
+const ymd = x => x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+
+// バイトが終わったら「実際の交通費」を入れるように通知する（この先 NOTIFY_DAYS 日分を予約）
+async function scheduleCost(events) {
+  if (!NOTIFY_COST) return;
+  const now = new Date(), until = new Date(); until.setDate(until.getDate() + NOTIFY_DAYS);
+  const want = {};
+  for (const e of events) {
+    const at = new Date(e.endDate.getTime() + NOTIFY_AFTER_MIN * 60000);
+    if (at <= now || e.startDate > until) continue;
+    const k = (e.identifier || "").replace(/[^A-Za-z0-9]/g, "").slice(-40) + "_" + ymd(e.startDate).replace(/-/g, "");
+    want["baito-cost-" + k] = { at, k, e };
+  }
+  // もう無くなった予定の通知は取り消す
+  const old = (await Notification.allPending()).filter(n => (n.identifier || "").startsWith("baito-cost-") && !want[n.identifier]).map(n => n.identifier);
+  if (old.length) Notification.removePending(old);
+  for (const id in want) {
+    const w = want[id], n = new Notification();
+    n.identifier = id;
+    n.threadIdentifier = "baito-cost";
+    n.title = "お疲れさまでした！交通費を入れましょう";
+    n.body = (w.e.startDate.getMonth() + 1) + "/" + w.e.startDate.getDate() + " " + (w.e.title || "バイト").slice(0, 30) + "：実際にかかった交通費をバイト帳に入力してください";
+    n.openURL = APP_URL + "#cost=c" + w.k;
+    n.setTriggerDate(w.at);
+    await n.schedule();
+  }
+}
 
 async function say(title, msg) {
   if (config.runsInApp) { const a = new Alert(); a.title = title; a.message = msg; a.addAction("OK"); await a.present(); }
@@ -1962,10 +2130,10 @@ async function main() {
   if (!cal) return say("バイト帳", "「" + CAL_NAME + "」という名前のカレンダーがありません。");
   const from = new Date(FROM[0], FROM[1] - 1, FROM[2]);
   const to = new Date(); to.setDate(to.getDate() + DAYS_AHEAD);
-  const pad = n => String(n).padStart(2, "0");
-  const ymd = x => x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
   const hm = x => pad(x.getHours()) + ":" + pad(x.getMinutes());
-  const list = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay).map(e => {
+  const evs = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay);
+  await scheduleCost(evs);
+  const list = evs.map(e => {
     const notes = e.notes || "";
     const w = (notes.match(/業務内容\\s*[:：]\\s*(.+)/) || [])[1] || "";
     return {
@@ -1981,7 +2149,7 @@ async function main() {
   r.headers = { "Content-Type": "application/json", "Authorization": "Bearer " + auth.idToken };
   r.body = JSON.stringify({ fields: { calInbox: { mapValue: { fields: {
     at: { integerValue: String(Date.now()) },
-    data: { stringValue: JSON.stringify(list) }
+    data: { stringValue: JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], l: list }) }
   } } } } });
   let res = null;
   try { res = await r.loadJSON(); } catch (e) { res = { error: { message: String(e) } }; }
@@ -2089,6 +2257,21 @@ Script.complete();
     setTimeout(() => location.replace(location.pathname + '?r=' + Date.now()), 700);
   };
   $('forceReload').addEventListener('click', () => forceReload($('forceReload'), $('reloadMsg')));
+  // 開いたとき（と、しばらくぶりに戻ってきたとき）に新しいバージョンがあるか確かめて、あれば上にお知らせを出す
+  let updChecked = 0;
+  async function checkUpdate(){
+    if (!/^https?:/.test(location.protocol) || !navigator.onLine || Date.now() - updChecked < 30 * 60000) return;
+    updChecked = Date.now();
+    try {
+      const r = await fetch(location.pathname + '?check=' + Date.now(), {cache: 'no-store'});
+      const hit = (await r.text()).match(/APP_VERSION = \{ no: '([^']+)'/), latest = hit ? hit[1] : null, cur = (window.APP_VERSION || {}).no;
+      const vcmp = (x, y) => { const A = String(x).split('.').map(Number), B = String(y).split('.').map(Number); for (let i = 0; i < Math.max(A.length, B.length); i++){ const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; };
+      if (latest && cur && vcmp(latest, cur) > 0){ $('updText').textContent = `新しいバージョン ${latest} があります（今は ${cur}）`; $('updBar').hidden = false; }
+    } catch(_) {}
+  }
+  $('updBtn').addEventListener('click', () => forceReload($('updBtn'), $('updText')));
+  setTimeout(checkUpdate, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   $('gateReload').addEventListener('click', () => forceReload($('gateReload'), $('gateReloadMsg')));
   if (/[?&]r=\d+/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch(_) {} }
 
@@ -2245,6 +2428,7 @@ Script.complete();
   fillSettings();
   render();
   readImport();
+  readCostLink();
 })();
 </script>
 </body>
