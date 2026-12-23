@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '6.9', date: '2026/12/22 19:35' };
+window.APP_VERSION = { no: '7.0', date: '2026/12/23 16:11' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -71,6 +71,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .msg.bad{color:var(--danger);font-weight:700}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .err{font-size:13px;color:var(--danger);margin:0}
+.vn-list{display:flex;flex-direction:column}
+.vn-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 2px;border-top:1px solid var(--line)}
+.vn-n{display:flex;flex-direction:column;min-width:0}
+.vn-n b{font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vn-n span{font-size:11.5px;color:var(--muted)}
+.vn-v{display:flex;flex-direction:column;align-items:flex-end;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vn-v b{font-size:13.5px;color:var(--ink)}
+.vn-v .pos{color:var(--teal);font-weight:700}.vn-v .neg{color:var(--danger);font-weight:700}
 .imp-rm-h{font-size:13px;font-weight:800;color:var(--danger);margin:6px 2px 0}
 .shift.imp.rm{opacity:.85}
 .shift.imp.rm .tm{text-decoration:line-through;text-decoration-color:var(--danger)}
@@ -118,6 +126,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cal-nav .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .upd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--coin-soft);border:1.5px solid var(--coin);border-radius:12px;padding:8px 10px 8px 14px;font-size:13px;font-weight:700;color:var(--coin-deep)}
 .upd .btn{padding:6px 12px;font-size:13px;white-space:nowrap}
+.cal-nav .to-now,.pnav .to-now{display:inline-block;width:auto;height:auto;line-height:1.5;margin-left:8px;vertical-align:2px;border:1px solid var(--line);background:var(--bg);color:var(--teal);border-radius:999px;padding:1px 10px;font-size:11.5px;font-weight:800;cursor:pointer}
+.cal-nav .to-now[hidden],.pnav .to-now[hidden]{display:none}
+.cal-nav .vs{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;vertical-align:1px}
+.cal-nav .vs.pos{color:var(--teal)}.cal-nav .vs.neg{color:var(--danger)}
 .cal-nav .cost-due{width:auto;height:auto;line-height:1.4;margin:6px auto 0;display:block;border:1.5px solid var(--coin);background:var(--coin-soft);color:var(--coin-deep);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800}
 .cal-nav .s strong{color:var(--ink);font-size:18px;font-family:var(--font-display)}
 .ms-row{display:flex;justify-content:center;gap:4px 14px;flex-wrap:wrap;margin-top:4px}
@@ -507,7 +519,7 @@ html.gate-open body{padding-bottom:0}
     <section class="cal">
       <div class="cal-nav">
         <button type="button" id="calPrev" aria-label="前の月">‹</button>
-        <div><b id="calTitle"></b><div class="s" id="calMonthSum"></div></div>
+        <div><b id="calTitle"></b><button type="button" class="to-now" id="calNow" hidden>今月へ</button><div class="s" id="calMonthSum"></div></div>
         <button type="button" id="calNext" aria-label="次の月">›</button>
       </div>
       <div class="seg seg-wide" id="calViewSeg" role="group" aria-label="カレンダーに出すもの">
@@ -527,7 +539,7 @@ html.gate-open body{padding-bottom:0}
   <div class="tabpage" id="tabList" data-page="list" hidden>
     <div class="pnav">
       <button type="button" id="listPrev" aria-label="前の月">‹</button>
-      <div><b id="listTitle"></b><div class="s" id="listSub"></div></div>
+      <div><b id="listTitle"></b><button type="button" class="to-now" id="listNow" hidden>今月へ</button><div class="s" id="listSub"></div></div>
       <button type="button" id="listNext" aria-label="次の月">›</button>
     </div>
     <div class="card" id="listBox"></div>
@@ -547,6 +559,10 @@ html.gate-open body{padding-bottom:0}
     </section>
     <section class="goal" id="annual"></section>
     <section class="goal avg3" id="avg3"></section>
+    <details class="chart-det" id="venueDet">
+      <summary>会場ごとに見る</summary>
+      <div class="chart-card venue-card" id="venueBox"></div>
+    </details>
     <details class="chart-det" id="chartDet">
       <summary>グラフで見る</summary>
       <div class="chart-card" id="secChart">
@@ -698,7 +714,7 @@ html.gate-open body{padding-bottom:0}
           <li>Scriptableを開き、右上の「＋」→ 貼り付け → 名前を「バイト帳に送る」にする</li>
           <li>スクリプトを実行する（はじめての時はカレンダーへのアクセスを「許可」）</li>
           <li>Safariでバイト帳が開くので、確認画面で「追加する」を押す</li>
-          <li>支給の交通費は、予定の「場所」か「タイトル」の会場名から、交通費補助料金表（2026年3月14日現在）の金額を自動で入れます。表にない会場は、設定の「交通費補助」の金額になります</li>
+          <li>支給の交通費は、予定の「場所」か「タイトル」の会場名から、交通費補助料金表（2026年3月14日現在）の金額を自動で入れます。表にない会場は、下の「自分で追加した会場の交通費」を使い、それにもなければ設定の「交通費補助」の金額になります</li>
           <li>予定の詳細かタイトルに「ココ得」（または「ココ特」）と書いてあれば、ココ特！手当（3,000円）も自動でオンになります</li>
         </ol>
         <p class="msg">※ Safariで開くので、Safariでも一度ログインしておいてください（ホーム画面のバイト帳には同期で反映されます）。</p>
@@ -716,6 +732,16 @@ html.gate-open body{padding-bottom:0}
         <p class="msg">※ はじめての時はScriptableの通知を「許可」してください。時間や日数はスクリプトの上の方（NOTIFY_…）で変えられます。スクリプトを新しくしたら、Scriptableの中身を貼り替えてください。</p>
         <button class="btn" id="copyAutoScript" type="button">自動用スクリプトをコピー</button>
         <p class="msg" id="copyAutoMsg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="fareSec">
+      <h2>自分で追加した会場の交通費</h2>
+      <div class="backup pref">
+        <p class="msg">交通費補助料金表にない会場の、支給される交通費を登録できます。カレンダーから読み込んだときに、予定の「場所」か「タイトル」にこの会場名が入っていれば、この金額が入ります（料金表より優先）。</p>
+        <div id="fareRows" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="btn-row"><button class="btn" type="button" id="fareAdd">＋ 会場を追加</button></div>
+        <p class="hint" id="fareNote">会場名は、カレンダーの「場所」に出る名前の一部でかまいません（例：「Zepp Haneda」）。</p>
       </div>
     </section>
 
@@ -746,6 +772,7 @@ html.gate-open body{padding-bottom:0}
       <h2>バックアップ</h2>
       <div class="backup">
         <p class="msg">シフトをファイルにして保存します。iPhoneでは保存の画面で「"ファイル"に保存」を選ぶと、好きなフォルダに保存できます。読み込んでも同じシフトは二重になりません。</p>
+        <p class="hint" id="lastBackup"></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn primary" id="saveFileBtn" type="button">ファイルに保存</button>
           <button class="btn" id="saveCsvBtn" type="button">表計算用（CSV）で保存</button>
@@ -804,6 +831,7 @@ html.gate-open body{padding-bottom:0}
     <div class="ed-actions">
       <button class="btn primary" id="edSave" type="button">保存</button>
       <button class="btn" id="edCancel" type="button">やめる</button>
+      <button class="btn" id="edCopy" type="button" hidden>コピーして別の日に追加</button>
       <button class="del" id="edDel" type="button" hidden>このシフトを削除</button>
     </div>
   </div>
@@ -949,6 +977,7 @@ html.gate-open body{padding-bottom:0}
       avgLimit: [0, 1300000, 1500000].includes(+o.avgLimit) ? +o.avgLimit : 1500000,
       moneyView: ['pay','trans','net'].includes(o.moneyView) ? o.moneyView : 'pay',
       calView: ['time','pay','work','title','job'].includes(o.calView) ? o.calView : 'time',
+      myFares: (Array.isArray(o.myFares) ? o.myFares : []).map(f => ({name: String((f && f.name) || '').trim().slice(0, 30), amt: Math.max(0, Math.min(20000, Math.round(+(f && f.amt) || 0)))})).filter(f => f.name).slice(0, 40),
       updatedAt: +o.updatedAt || 0,
     };
   }
@@ -999,8 +1028,14 @@ html.gate-open body{padding-bottom:0}
   const moneyOf = c => settings.moneyView === 'trans' ? c.pay + c.trans : settings.moneyView === 'net' ? c.net : c.pay;
   const signed = n => (n < 0 ? '−' : '+') + yen(Math.abs(n));
   const transLine = c => `交通費 ${yen(c.trans)}` + (c.cost == null ? '・実費未入力' : `・実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`);
+  // バイトが終わっているか（日をまたぐシフトは翌日の終了時刻）
+  function isDone(sh){
+    const [y, m, d] = sh.date.split('-').map(Number), [eh, em] = sh.end.split(':').map(Number);
+    const end = new Date(y, m - 1, d, eh, em); if (sh.end <= sh.start) end.setDate(end.getDate() + 1);
+    return end.getTime() <= Date.now();
+  }
   function payCol(c, sh){
-    const costTxt = c.cost == null ? (sh && sh.date <= today() ? '<span class="due">実費 未入力</span>' : '実費 未入力') : `実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`;
+    const costTxt = c.cost == null ? (sh && isDone(sh) ? '<span class="due">実費 未入力</span>' : '実費 未入力') : `実費 ${yen(c.cost)}（<span class="${c.diff < 0 ? 'neg' : 'pos'}">${signed(c.diff)}</span>）`;
     return `<div class="pay"><div class="ml">${MONEY_LABEL[settings.moneyView]}</div><b>${yen(moneyOf(c))}</b>`
       + `<div class="sb">交通費 ${yen(c.trans)}</div><div class="sb">${costTxt}</div>`
       + (settings.moneyView === 'net' ? `<div class="sb">給与 ${yen(c.pay)}</div>` : `<div class="sb">実質 ${yen(c.net)}</div>`) + `</div>`;
@@ -1113,13 +1148,17 @@ html.gate-open body{padding-bottom:0}
   function renderCal(){
     const t = today(), list = shiftsInMonth(calY, calM), s = sumOf(list);
     $('calTitle').textContent = `${calY}年${calM + 1}月`;
+    const isNow = calY === +t.slice(0, 4) && calM === +t.slice(5, 7) - 1;
+    $('calNow').hidden = isNow; $('listNow').hidden = isNow;
     document.querySelectorAll('#calViewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === settings.calView ? 'true' : 'false'));
     const mv = settings.moneyView, mTotal = mv === 'trans' ? s.pay + s.trans : mv === 'net' ? s.net : s.pay;
+    const pm = calM === 0 ? [calY - 1, 11] : [calY, calM - 1], ps = sumOf(shiftsInMonth(pm[0], pm[1])), pTotal = mv === 'trans' ? ps.pay + ps.trans : mv === 'net' ? ps.net : ps.pay;
+    const cmp = s.days && ps.days ? `<span class="vs ${mTotal - pTotal < 0 ? 'neg' : 'pos'}">先月より ${signed(mTotal - pTotal)}</span>` : '';
     $('calMonthSum').innerHTML = s.days
-      ? `<div>月の${MONEY_LABEL[mv]} <strong>${yen(mTotal)}</strong></div><div class="ms-row"><span>勤務<b>${dayN(s)}</b></span><span>時間<b>${hmShort(s.work)}</b></span><span>交通費<b>${yen(s.trans)}</b></span><span>実費<b>${yen(s.cost)}</b></span><span>差額<b class="${s.diff < 0 ? 'neg' : 'pos'}">${signed(s.diff)}</b></span></div>`
-        + (s.noCost ? (() => { const due = list.filter(sh => sh.date <= t && (sh.cost == null || sh.cost === '')).length;
+      ? `<div>月の${MONEY_LABEL[mv]} <strong>${yen(mTotal)}</strong>${cmp}</div><div class="ms-row"><span>勤務<b>${dayN(s)}</b></span><span>時間<b>${hmShort(s.work)}</b></span><span>交通費<b>${yen(s.trans)}</b></span><span>実費<b>${yen(s.cost)}</b></span><span>差額<b class="${s.diff < 0 ? 'neg' : 'pos'}">${signed(s.diff)}</b></span>${s.work ? `<span>実質の時給<b>${yen(Math.round(s.net / (s.work / 60)))}</b></span>` : ''}</div>`
+        + (s.noCost ? (() => { const due = list.filter(sh => isDone(sh) && (sh.cost == null || sh.cost === '')).length;
             return `<div class="s" style="margin-top:2px">実費が未入力のシフトが${s.noCost}件あります（差額0円として計算）</div>` + (due ? `<button type="button" class="cost-due" id="costDue">実費を入れる（終わったバイト ${due}件）›</button>` : ''); })() : '')
-      : 'この月のシフトはまだありません';
+      : (all().length ? 'この月のシフトはまだありません' : 'まだシフトがありません。右下の ＋ で追加するか、設定の「カレンダーから読み込み」でiPhoneのカレンダーから取り込めます');
     document.querySelectorAll('#moneySeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mv ? 'true' : 'false'));
     let h = Array.from({length: 7}, (_, i) => { const wd = (settings.weekStart + i) % 7; return `<div class="cal-h${wd===0?' sun':wd===6?' sat':''}">${WD[wd]}</div>`; }).join('') + '<div class="cal-h">週計</div>';
     const first = new Date(calY, calM, 1), end = new Date(calY, calM + 1, 0);
@@ -1153,7 +1192,7 @@ html.gate-open body{padding-bottom:0}
   // 実費が未入力の、終わったバイトを古い順に開く（保存したら次のものへ）
   let costQueue = false;
   function openNextDue(){
-    const t = today(), due = shiftsInMonth(calY, calM).filter(sh => sh.date <= t && (sh.cost == null || sh.cost === ''));
+    const t = today(), due = shiftsInMonth(calY, calM).filter(sh => isDone(sh) && (sh.cost == null || sh.cost === ''));
     if (!due.length){ costQueue = false; return showToast('この月の実費はすべて入力しました', false); }
     costQueue = true; calSel = due[0].date; render(); openEditor(due[0]);
     setTimeout(() => { const c = $('fCost'); c.scrollIntoView({block: 'center'}); c.focus(); }, 350);
@@ -1161,6 +1200,30 @@ html.gate-open body{padding-bottom:0}
   $('calMonthSum').addEventListener('click', e => { if (e.target.closest('#costDue')) openNextDue(); });
   $('calPrev').addEventListener('click', () => moveMonth(-1));
   $('calNext').addEventListener('click', () => moveMonth(1));
+  // 今月へ戻る
+  const goNow = () => { const t = today(); calY = +t.slice(0, 4); calM = +t.slice(5, 7) - 1; calSel = t; render(); };
+  $('calNow').addEventListener('click', goNow); $('listNow').addEventListener('click', goNow);
+  // 左右にスワイプして月を移動（カレンダーと一覧）
+  ['calGrid', 'listBox'].forEach(id => {
+    let sx = 0, sy = 0, on = false;
+    $(id).addEventListener('touchstart', e => { if (e.touches.length !== 1) return; on = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+    $(id).addEventListener('touchend', e => {
+      if (!on) return; on = false;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) moveMonth(dx < 0 ? 1 : -1);
+    }, {passive: true});
+  });
+  // パソコン：← → で月を移動、N で新しいシフト
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (e.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (document.querySelector('.sheet:not([hidden])') || !$('gate').hidden) return;
+    const tab = document.querySelector('.tabpage:not([hidden])');
+    if (!tab || !/^(cal|list)$/.test(tab.dataset.page)) { if (e.key === 'n' || e.key === 'N') $('fab').click(); return; }
+    if (e.key === 'ArrowLeft'){ e.preventDefault(); moveMonth(-1); }
+    else if (e.key === 'ArrowRight'){ e.preventDefault(); moveMonth(1); }
+    else if (e.key === 'n' || e.key === 'N'){ e.preventDefault(); $('fab').click(); }
+  });
   $('listPrev').addEventListener('click', () => moveMonth(-1));
   $('listNext').addEventListener('click', () => moveMonth(1));
   $('calGrid').addEventListener('click', e => {
@@ -1257,7 +1320,22 @@ html.gate-open body{padding-bottom:0}
       + (noCost ? `<p class="hint">実際の交通費が未入力のシフトが${noCost}件あります（差額0円として計算）。</p>` : '')
       + (bySlip ? `<p class="hint">${bySlip}回分の給料日は、給与明細の金額で数えています。</p>` : '')
       + (lh || '<p class="hint">設定の「年収チェック」でラインを入れると、ここに進み具合が出ます。</p>');
-    renderAvg3();
+    renderAvg3(); renderVenues();
+  }
+  /* ---- 会場ごと（その年に働いた分）：回数・給与・支給の交通費・実費の平均・差額 ---- */
+  function renderVenues(){
+    if (!$('venueDet').open) return;
+    const by = {};
+    for (const sh of all()){
+      if (+sh.date.slice(0, 4) !== sumYear) continue;
+      const at = (String(sh.memo || '').split('＠')[1] || '').split('／')[0].trim(), f = venueFare(`${at} ${sh.title || ''}`), v = f ? f.name : at;
+      const name = v || '（会場の記録なし）', c = calc(sh), a = by[name] ||= {n: 0, pay: 0, trans: 0, cost: 0, nc: 0, diff: 0, net: 0, last: ''};
+      a.n++; a.pay += c.pay; a.trans += c.trans; a.net += c.net; if (c.cost != null){ a.cost += c.cost; a.nc++; a.diff += c.trans - c.cost; } if (sh.date > a.last) a.last = sh.date;
+    }
+    const rows = Object.entries(by).sort((a, b) => b[1].n - a[1].n || b[1].pay - a[1].pay);
+    $('venueBox').innerHTML = rows.length ? `<p class="hint" style="margin:0 0 6px">${sumYear}年に働いた分（回数の多い順）</p><div class="vn-list">` + rows.map(([n, a]) => `<div class="vn-row"><div class="vn-n"><b>${esc(n)}</b><span>${a.n}回・最後 ${+a.last.slice(5, 7)}/${+a.last.slice(8)}</span></div>`
+      + `<div class="vn-v"><span>給与 <b>${yen(a.pay)}</b></span><span>交通費 ${yen(Math.round(a.trans / a.n))}/回</span><span>実費 ${a.nc ? `${yen(Math.round(a.cost / a.nc))}/回` : '未入力'}</span>${a.nc ? `<span class="${a.diff < 0 ? 'neg' : 'pos'}">差額 ${signed(a.diff)}</span>` : ''}</div></div>`).join('') + '</div>'
+      : '<p class="hint" style="margin:0">この年のシフトはありません</p>';
   }
   /* ---- 3か月の平均チェック：給料日の月ごとの収入（交通費込み）の直近3か月平均が 上限÷12 を超えないか ---- */
   let a3Mode = 'avg';
@@ -1551,6 +1629,7 @@ html.gate-open body{padding-bottom:0}
   }
   $('chartPrev').addEventListener('click', () => shiftChart(UNIT[chartUnit].count()));
   $('chartNext').addEventListener('click', () => shiftChart(-UNIT[chartUnit].count()));
+  $('venueDet').addEventListener('toggle', renderVenues);
   $('chartDet').addEventListener('toggle', () => { if ($('chartDet').open) renderChart(); });
   $('chartToday').addEventListener('click', () => { chartOff = 0; chartSel = ''; renderChart(); });
   (() => {   // 横にドラッグ／スワイプで1本ずつずらす
@@ -1613,7 +1692,7 @@ html.gate-open body{padding-bottom:0}
     paintEditor();
     $('presetChips').innerHTML = presets.map(p => `<button class="chip" type="button" data-p="${p}">${p.replace('-', '〜')}</button>`).join('');
     $('fBrkBox').hidden = !settings.useBreak;
-    $('edDel').hidden = !sh; resetDel(); $('edErr').hidden = true;
+    $('edDel').hidden = !sh; $('edCopy').hidden = !sh; resetDel(); $('edErr').hidden = true;
     $('sheet').hidden = false;
     preview(); paintCostHint();
   }
@@ -1631,8 +1710,9 @@ html.gate-open body{padding-bottom:0}
   function paintCostHint(){
     const cur = formShift(), v = venueOf(editing || cur), out = [];
     if (v){
-      const prev = all().filter(o => o.id !== cur.id && o.cost != null && o.cost !== '' && venueOf(o) === v).sort((a, b) => b.date.localeCompare(a.date))[0];
-      if (prev) out.push(`<button class="chip" type="button" data-c="${+prev.cost}">前回と同じ ${yen(+prev.cost)}（${dayLabel(prev.date).replace(/（.）/, '')}・同じ会場）</button>`);
+      const same = all().filter(o => o.id !== cur.id && o.cost != null && o.cost !== '' && venueOf(o) === v);
+      const before = same.filter(o => o.date <= cur.date).sort((a, b) => b.date.localeCompare(a.date))[0], prev = before || same.sort((a, b) => a.date.localeCompare(b.date))[0];
+      if (prev) out.push(`<button class="chip" type="button" data-c="${+prev.cost}">${before ? '前回と同じ' : '同じ会場の実費'} ${yen(+prev.cost)}（${dayLabel(prev.date).replace(/（.）/, '')}）</button>`);
     }
     const tr = toInt($('fTrans').value) || 0;
     if (tr && !out.some(x => x.includes(`data-c="${tr}"`))) out.push(`<button class="chip" type="button" data-c="${tr}">支給と同じ ${yen(tr)}</button>`);
@@ -1680,6 +1760,16 @@ html.gate-open body{padding-bottom:0}
     closeEditor(); render();
     if (costQueue){ if (sh.cost != null) setTimeout(openNextDue, 250); else costQueue = false; }
   });
+  // 今の内容をコピーして、新しいシフトとして入力しなおす（実費は空にする）
+  $('edCopy').addEventListener('click', () => {
+    editing = null;
+    $('edTitle').textContent = 'シフトを追加（コピー）';
+    $('fCost').value = '';
+    $('edDel').hidden = true; $('edCopy').hidden = true; resetDel();
+    preview(); paintCostHint();
+    const d = $('fDate'); d.scrollIntoView({block: 'center'}); d.focus();
+    showToast('日付を選んで「保存」を押してください', false);
+  });
   function resetDel(){ const d = $('edDel'); d.classList.remove('armed'); d.textContent = 'このシフトを削除'; }
   $('edDel').addEventListener('click', () => {
     const d = $('edDel');
@@ -1710,6 +1800,7 @@ html.gate-open body{padding-bottom:0}
   })();
   const segSet = (id, v) => document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'));
   function fillSettings(){
+    paintFares();
     const keep = el => document.activeElement !== el;
     if (keep($('sJob'))) $('sJob').value = settings.jobName;
     if (keep($('sWage'))) $('sWage').value = fmt(settings.wage);
@@ -1757,7 +1848,7 @@ html.gate-open body{padding-bottom:0}
 
   /* 設定の各項目は折りたたみ（タイトルをタップで開く） */
   (() => {
-    for (const id of ['themeSec','paySec','paydaySec','lineSec','viewSec','calSec','syncSec','backupSec']){
+    for (const id of ['themeSec','paySec','paydaySec','lineSec','viewSec','calSec','fareSec','syncSec','backupSec']){
       const sec = $(id), h = sec && sec.querySelector(':scope > h2'); if (!h) continue;
       const body = document.createElement('div'); body.id = id + 'Body'; body.hidden = true;
       while (h.nextSibling) body.appendChild(h.nextSibling);
@@ -1781,9 +1872,15 @@ html.gate-open body{padding-bottom:0}
     download();
     function download(){ const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); onDone(); }
   }
+  function paintLastBackup(){
+    let t = 0; try { t = +localStorage.getItem('baito-last-backup') || 0; } catch(_) {}
+    const d = t ? new Date(t) : null;
+    $('lastBackup').textContent = d ? `この端末で最後にファイルに保存した日：${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : 'この端末ではまだファイルに保存していません（ログインしていれば、クラウドにも保存されています）';
+  }
+  paintLastBackup();
   $('saveFileBtn').addEventListener('click', () => {
     const name = `baito-${stamp()}.json`, n = all().length;
-    saveBlob(name, new Blob([JSON.stringify({app: 'baito', v: 2, exportedAt: new Date().toISOString(), shifts, settings, payslips: slips})], {type: 'application/json'}), 'application/json', () => say(`${n} 件を保存しました（${name}）。`, 'ok'));
+    saveBlob(name, new Blob([JSON.stringify({app: 'baito', v: 2, exportedAt: new Date().toISOString(), shifts, settings, payslips: slips})], {type: 'application/json'}), 'application/json', () => { say(`${n} 件を保存しました（${name}）。`, 'ok'); try { localStorage.setItem('baito-last-backup', String(Date.now())); } catch(_) {} paintLastBackup(); });
   });
   $('saveCsvBtn').addEventListener('click', () => {
     const list = all().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -1850,7 +1947,30 @@ html.gate-open body{padding-bottom:0}
   const normV = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[\s・･'’"“”:：\-–—_.,、。()（）［］\[\]]/g, '');
   const FARE_KEYS = FARES.flatMap(([amt, names]) => names.map(n => ({k: normV(n), amt, name: n}))).sort((a, b) => b.k.length - a.k.length);
   // 場所・タイトルの文字から会場を探す（見つからなければ null）
-  const venueFare = text => { const t = normV(text); return FARE_KEYS.find(f => t.includes(f.k)) || null; };
+  const venueFare = text => {
+    const t = normV(text);
+    // 自分で追加した会場が先（長い名前から）
+    const mine = settings.myFares.map(f => ({k: normV(f.name), amt: f.amt, name: f.name, mine: true})).filter(f => f.k).sort((a, b) => b.k.length - a.k.length).find(f => t.includes(f.k));
+    return mine || FARE_KEYS.find(f => t.includes(f.k)) || null;
+  };
+  /* 自分で追加した会場の交通費（設定） */
+  var faresEditing = false;
+  function paintFares(){
+    const box = $('fareRows'); if (!box) return;
+    if (faresEditing) return;   // 入力中は書きかえない
+    box.innerHTML = settings.myFares.map((f, i) => `<div class="extra-row" data-i="${i}"><input class="fn" value="${esc(f.name)}" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" value="${f.amt ? fmt(f.amt) : ''}" placeholder="金額" inputmode="numeric" aria-label="金額"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`).join('') || '<p class="hint" style="margin:0">まだありません</p>';
+  }
+  function readFares(){ settings.myFares = [...$('fareRows').querySelectorAll('.extra-row')].map(r => ({name: r.querySelector('.fn').value.trim().slice(0, 30), amt: toInt(r.querySelector('.fa').value) || 0})).filter(f => f.name); }
+  $('fareAdd').addEventListener('click', () => {
+    readFares(); if (settings.myFares.length >= 40) return;
+    $('fareRows').insertAdjacentHTML('beforeend', `<div class="extra-row"><input class="fn" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" placeholder="金額" inputmode="numeric" aria-label="金額"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`);
+    const h = $('fareRows').querySelector('.hint'); if (h) h.remove();
+    $('fareRows').lastElementChild.querySelector('.fn').focus();
+  });
+  $('fareRows').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; x.closest('.extra-row').remove(); readFares(); saveSettings(); paintFares(); });
+  $('fareRows').addEventListener('change', () => { readFares(); saveSettings(true); });
+  $('fareRows').addEventListener('focusin', () => { faresEditing = true; });
+  $('fareRows').addEventListener('focusout', () => setTimeout(() => { if (!$('fareRows').contains(document.activeElement)){ faresEditing = false; paintFares(); } }, 0));
 
   /* ---- カレンダーから読み込み（Scriptableから #import=… で受け取る） ---- */
   let authResolved = false;
@@ -1928,7 +2048,7 @@ html.gate-open body{padding-bottom:0}
         : x.status === 'moved' ? `<span class="tag">日付が変わった（${dayLabel(x.moved.date)}から）</span>`
         : '<span class="tag h">同じ時間のシフトあり</span>';
       return `<label class="shift imp"><input type="checkbox" data-i="${i}"${x.on ? ' checked' : ''}><div><div class="dl">${dayLabel(x.sh.date)}${tag}</div><div class="tm">${x.sh.start}〜${x.sh.end}</div>`
-        + `<div class="sb">${jobLabel(x.sh)}${esc(x.sh.memo || '')}</div><div class="sb">交通費 ${yen(x.sh.transport)}${x.fare ? `（${esc(x.fare.name)}）` : '（表にない会場）'}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></label>`;
+        + `<div class="sb">${jobLabel(x.sh)}${esc(x.sh.memo || '')}</div><div class="sb">交通費 ${yen(x.sh.transport)}${x.fare ? `（${esc(x.fare.name)}）` : '（表にない会場：設定で追加できます）'}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></label>`;
     }).join('') + (impRemoved.length ? `<div class="imp-rm-h">カレンダーから消えた予定（${impRemoved.length}件）</div>` + impRemoved.map(o => {
       const c = calc(o);
       return `<div class="shift imp rm"><div><div class="dl">${dayLabel(o.date)}<span class="tag rm">カレンダーから消えた予定</span></div><div class="tm">${o.start}〜${o.end}</div>`
