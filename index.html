@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '7.0', date: '2026/12/23 16:11' };
+window.APP_VERSION = { no: '7.1', date: '2026/12/24 11:46' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -1076,8 +1076,11 @@ html.gate-open body{padding-bottom:0}
   function setStatus(t, on, warn){ $('syncText').textContent = t; statusEl.classList.toggle('on', !!on); statusEl.classList.toggle('warn', !!warn); }
   const persist = () => lsSet(LS_SHIFTS, JSON.stringify(shifts));
   const syncErr = () => setStatus('同期できません（電波を確認）', false, true);
-  function putShift(sh){ shifts[sh.id] = sh; persist(); if (cloud && cloud.ready) cloud.col.doc(sh.id).set(sh).catch(syncErr); }
-  function dropShift(id){ delete shifts[id]; persist(); if (cloud && cloud.ready) cloud.col.doc(id).delete().catch(syncErr); }
+  // ログインの準備ができる前に変えたシフトは覚えておき、準備ができたら送る（消したものも）
+  const dirty = (() => { try { return JSON.parse(localStorage.getItem('baito-dirty') || '{}') || {}; } catch(_) { return {}; } })();
+  const saveDirty = () => { try { localStorage.setItem('baito-dirty', JSON.stringify(dirty)); } catch(_) {} };
+  function putShift(sh){ shifts[sh.id] = sh; persist(); if (cloud && cloud.ready) cloud.col.doc(sh.id).set(sh).catch(syncErr); else { dirty[sh.id] = 'put'; saveDirty(); } }
+  function dropShift(id){ delete shifts[id]; persist(); if (cloud && cloud.ready) cloud.col.doc(id).delete().catch(syncErr); else { dirty[id] = 'del'; saveDirty(); } }
   function saveSettings(silent){
     settings.updatedAt = Date.now();
     lsSet(LS_SET, JSON.stringify(settings));
@@ -2497,10 +2500,18 @@ Script.complete();
       const home = db.collection('baitoUsers').doc(user.uid), col = home.collection('shifts');
       const me = cloud = {home, col, ready: false};
       try {
-        // この端末にだけあるシフトを送る（はじめてログインした端末など）
+        // この端末にだけあるシフトを送るのは、この端末ではじめてログインしたときだけ。
+        // 2回目からはクラウドが正しいので、ほかの端末で消したシフトを送り返して復活させない。
+        // （ログインの準備ができる前にこの端末で追加・変更・削除したものだけは送る）
+        const SYNCED = 'baito-synced-' + user.uid, firstHere = lsGet(SYNCED) !== '1';
         const snap = await col.get(), remote = new Set(snap.docs.map(d => d.id));
-        const mine = all().filter(x => !remote.has(x.id));
-        for (let i = 0; i < mine.length; i += 400){ const b = db.batch(); mine.slice(i, i + 400).forEach(x => b.set(col.doc(x.id), x)); await b.commit(); }
+        // はじめての端末でも、クラウドにすでにシフトがあるときは、カレンダーから読み込んだシフト（c…）は送らない（ほかで消した予定を復活させない）
+        const mine = all().filter(x => firstHere ? !remote.has(x.id) && (!remote.size || !/^c/.test(x.id)) : dirty[x.id] === 'put');
+        const dels = firstHere ? [] : Object.keys(dirty).filter(id => dirty[id] === 'del' && remote.has(id));
+        const ops = mine.map(x => b => b.set(col.doc(x.id), x)).concat(dels.map(id => b => b.delete(col.doc(id))));
+        for (let i = 0; i < ops.length; i += 400){ const b = db.batch(); ops.slice(i, i + 400).forEach(f => f(b)); await b.commit(); }
+        for (const k in dirty) delete dirty[k]; saveDirty();
+        try { localStorage.setItem(SYNCED, '1'); } catch(_) {}
       } catch(e){ syncErr(); }
       if (cloud !== me) return;   // その間にログアウトした
       me.ready = true; authResolved = true;
