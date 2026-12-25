@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '7.2', date: '2026/12/25 14:52' };
+window.APP_VERSION = { no: '7.3', date: '2026/12/25 15:03' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -79,6 +79,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .vn-v{display:flex;flex-direction:column;align-items:flex-end;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vn-v b{font-size:13.5px;color:var(--ink)}
 .vn-v .pos{color:var(--teal);font-weight:700}.vn-v .neg{color:var(--danger);font-weight:700}
+.sl-total{flex-direction:row !important;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:8px 12px}
+.sl-total span{font-size:13px;font-weight:700;color:var(--muted)}
+.sl-total b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 .imp-rm-h{font-size:13px;font-weight:800;color:var(--danger);margin:6px 2px 0}
 .shift.imp.rm{opacity:.85}
 .shift.imp.rm .tm{text-decoration:line-through;text-decoration-color:var(--danger)}
@@ -853,10 +856,13 @@ html.gate-open body{padding-bottom:0}
     <div class="ed-head"><b id="slipTitle">給与明細</b><button class="btn" id="slipClose" type="button">閉じる</button></div>
     <p class="hint" id="slipSub"></p>
     <div class="ed-grid">
-      <div class="field"><label for="slGross">総支給額（円）</label><input id="slGross" inputmode="numeric" autocomplete="off" placeholder="明細の総支給額"></div>
-      <div class="field"><label for="slTrans">うち交通費（円）</label><input id="slTrans" inputmode="numeric" autocomplete="off" placeholder="0"></div>
-      <div class="field"><label for="slTax">所得税（円）</label><input id="slTax" inputmode="numeric" autocomplete="off" placeholder="明細の所得税（なくてもOK）"></div>
-      <div class="field"><label for="slNet">振込額（円）</label><input id="slNet" inputmode="numeric" autocomplete="off" placeholder="口座に入った金額（なくてもOK）"></div>
+      <div class="field"><label for="slBase">給与合計（円）</label><input id="slBase" inputmode="numeric" autocomplete="off" placeholder="明細の給与合計"></div>
+      <div class="field"><label for="slAllow">手当合計（円）</label><input id="slAllow" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field"><label for="slTrans">交通費合計（円）</label><input id="slTrans" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field"><label for="slExp">経費合計（円）</label><input id="slExp" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field wide sl-total"><span>給与総合計</span><b id="slGrossOut">—</b></div>
+      <div class="field"><label for="slTax">所得税（円）</label><input id="slTax" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field"><label for="slNet">差引振込金額（円）</label><input id="slNet" inputmode="numeric" autocomplete="off" placeholder="自動で計算"></div>
     </div>
     <table class="cmp" id="slipCmp"></table>
     <p class="hint" id="slipNote"></p>
@@ -1021,7 +1027,7 @@ html.gate-open body{padding-bottom:0}
     return { work, night: rn + on, over: od + on, base, allow, pay: base + allow, guaranteed, minH, bonus, trans, cost,
       diff: cost == null ? null : trans - cost, net: base + allow + (cost == null ? 0 : trans - cost) };   // 実費が未入力なら差額0とみなす
   }
-  const sumOf = list => { const r = list.reduce((a, sh) => { const c = calc(sh); a.days++; a.ds.add(sh.date); a.work += c.work; a.pay += c.pay; a.trans += c.trans; a.cost += c.cost || 0; a.diff += c.diff || 0; a.net += c.net; if (c.cost == null) a.noCost++; return a; }, {days:0, ds:new Set(), work:0, pay:0, trans:0, cost:0, diff:0, net:0, noCost:0}); r.wdays = r.ds.size; return r; };
+  const sumOf = list => { const r = list.reduce((a, sh) => { const c = calc(sh); a.days++; a.ds.add(sh.date); a.work += c.work; a.pay += c.pay; a.base += c.base; a.allow += c.allow; a.trans += c.trans; a.cost += c.cost || 0; a.diff += c.diff || 0; a.net += c.net; if (c.cost == null) a.noCost++; return a; }, {days:0, ds:new Set(), work:0, pay:0, base:0, allow:0, trans:0, cost:0, diff:0, net:0, noCost:0}); r.wdays = r.ds.size; return r; };
   // 日数（同じ日は1日）と回数（シフトの数）
   const dayN = s => `${s.wdays}日・${s.days}回`;
   // カレンダーの金額の出し方（給与のみ／交通費込み／実質）
@@ -1271,7 +1277,7 @@ html.gate-open body{padding-bottom:0}
     for (const k of keys){
       const g = groups[k], s = sumOf(g.list), pk = `${g.pd.y}-${pad(g.pd.m)}-${pad(g.pd.d)}`, paid = pk <= t, sl = slips[k];
       // 明細が入っている給料日は、年収チェックも明細の金額で数える
-      const pay = sl ? sl.gross - sl.trans : s.pay, tr = sl ? sl.trans : s.trans;
+      const pay = sl ? slipPay(sl) : s.pay, tr = sl ? sl.trans : s.trans;
       if (sl) bySlip++;
       total += pay; trans += tr; cost += s.cost; diff += s.diff; net += s.net; noCost += s.noCost; if (paid) done += pay;
       const st = sl ? slipState(s, sl) : null;
@@ -1353,7 +1359,7 @@ html.gate-open body{padding-bottom:0}
     for (const k in groups){
       const g = groups[k], s = sumOf(g.list), sl = slips[k], mk = `${g.pd.y}-${pad(g.pd.m)}`, pk = `${mk}-${pad(g.pd.d)}`;
       const a = per[mk] ||= {amt: 0, plan: false};
-      a.amt += sl ? sl.gross : s.pay + s.trans;
+      a.amt += sl ? slipPay(sl) + sl.trans : s.pay + s.trans;
       if (pk > t) a.plan = true;
     }
     const lim = L / 12, ym = (y, m) => { const d = new Date(y, m - 1, 1); return {y: d.getFullYear(), m: d.getMonth() + 1}; };
@@ -1401,7 +1407,9 @@ html.gate-open body{padding-bottom:0}
   try { const o = JSON.parse(lsGet(LS_SLIPS) || '{}'); for (const k in o) if (o[k] && +o[k].gross >= 0) slips[k] = o[k]; } catch(_) {}
   const persistSlips = () => lsSet(LS_SLIPS, JSON.stringify(slips));
   // 計算と明細の差（給与＋交通費の合計で比べる）
-  const slipState = (s, sl) => { const d = sl.gross - (s.pay + s.trans); return {d, ok: Math.abs(d) < 1}; };
+  // 明細の給与＋手当（給与総合計から交通費と経費を引いたもの）
+  const slipPay = sl => sl.gross - sl.trans - (+sl.exp || 0);
+  const slipState = (s, sl) => { const d = slipPay(sl) + sl.trans - (s.pay + s.trans); return {d, ok: Math.abs(d) < 1}; };
   function putSlip(k, rec){
     if (rec) slips[k] = rec; else delete slips[k];
     persistSlips();
@@ -1417,7 +1425,11 @@ html.gate-open body{padding-bottom:0}
     const sl = slips[k];
     $('slipTitle').textContent = `${g.pd.m}/${g.pd.d} 支給分の給与明細`;
     { const s = sumOf(g.list); $('slipSub').textContent = `${g.label}の勤務分（${dayN(s)}・${hmShort(s.work)}）・交通費の差額 ${signed(s.diff)} → 実質 ${yen(s.net)}`; }
-    $('slGross').value = sl ? fmt(sl.gross) : '';
+    // 前の形の明細（総支給額と交通費だけ）は、給与合計に「総支給額−交通費」を入れて開く
+    const fv = v => v == null || v === '' ? '' : fmt(+v);
+    $('slBase').value = sl ? fv(sl.base != null ? sl.base : sl.gross - sl.trans - (+sl.exp || 0)) : '';
+    $('slAllow').value = sl ? fv(sl.allow) : '';
+    $('slExp').value = sl && sl.exp ? fv(sl.exp) : '';
     $('slTrans').value = sl ? fmt(sl.trans) : '';
     $('slNet').value = sl && sl.net != null ? fmt(sl.net) : '';
     $('slTax').value = sl && sl.tax != null ? fmt(sl.tax) : '';
@@ -1426,43 +1438,51 @@ html.gate-open body{padding-bottom:0}
     paintSlip();
   }
   function slipForm(){
-    const gross = toInt($('slGross').value), tr = toInt($('slTrans').value), nt = toInt($('slNet').value), tx = toInt($('slTax').value);
-    return isNaN(gross) ? null : {gross, trans: isNaN(tr) ? 0 : tr, net: isNaN(nt) ? null : nt, tax: isNaN(tx) ? null : tx};
+    const v = id => toInt($(id).value), z = x => isNaN(x) ? 0 : x;
+    const base = v('slBase'), al = v('slAllow'), tr = v('slTrans'), ex = v('slExp'), tx = v('slTax'), nt = v('slNet');
+    if (isNaN(base)) return null;
+    const gross = base + z(al) + z(tr) + z(ex);
+    return {base, allow: isNaN(al) ? null : al, trans: z(tr), exp: z(ex), gross, tax: isNaN(tx) ? null : tx, net: isNaN(nt) ? (isNaN(tx) ? null : gross - tx) : nt, netAuto: isNaN(nt)};
   }
   function paintSlip(){
     const g = slipGroups[slipKey]; if (!g) return;
     const s = sumOf(g.list), f = slipForm();
     const cell = (a, b) => b == null ? '<td>—</td><td></td>' : `<td>${yen(b)}</td><td class="${Math.abs(b - a) < 1 ? 'pos' : 'neg'}">${Math.abs(b - a) < 1 ? '一致' : signed(b - a)}</td>`;
+    $('slGrossOut').textContent = f ? yen(f.gross) : '—';
+    $('slNet').placeholder = f && f.tax != null ? `${fmt(f.gross - f.tax)}（自動）` : '自動で計算';
+    const split = f && f.allow != null;   // 手当合計を入れたら、給与と手当を分けて比べる
     $('slipCmp').innerHTML = `<tr><th></th><th>計算</th><th>明細</th><th>差</th></tr>`
-      + `<tr><td>給与・手当</td><td>${yen(s.pay)}</td>${cell(s.pay, f ? f.gross - f.trans : null)}</tr>`
-      + `<tr><td>交通費</td><td>${yen(s.trans)}</td>${cell(s.trans, f ? f.trans : null)}</tr>`
-      + `<tr><td><b>総支給額</b></td><td><b>${yen(s.pay + s.trans)}</b></td>${cell(s.pay + s.trans, f ? f.gross : null)}</tr>`
+      + (split || !f ? `<tr><td>給与合計</td><td>${yen(s.base)}</td>${cell(s.base, f ? f.base : null)}</tr><tr><td>手当合計</td><td>${yen(s.allow)}</td>${cell(s.allow, f ? f.allow : null)}</tr>`
+          : `<tr><td>給与・手当</td><td>${yen(s.pay)}</td>${cell(s.pay, f.base)}</tr>`)
+      + `<tr><td>交通費合計</td><td>${yen(s.trans)}</td>${cell(s.trans, f ? f.trans : null)}</tr>`
+      + (f && f.exp ? `<tr><td>経費合計</td><td>—</td><td>${yen(f.exp)}</td><td></td></tr>` : '')
+      + `<tr><td><b>給与総合計</b></td><td><b>${yen(s.pay + s.trans)}</b></td>${cell(s.pay + s.trans, f ? f.gross - f.exp : null)}</tr>`
       + (f && f.tax != null ? `<tr><td>所得税</td><td></td><td>${yen(f.tax)}</td><td></td></tr>` : '')
-      + (f && f.net != null ? (f.tax != null
-          ? (f.gross - f.net - f.tax ? `<tr><td>そのほかに引かれた額</td><td></td><td>${yen(f.gross - f.net - f.tax)}</td><td></td></tr>` : '')
-          : `<tr><td>引かれた額（税金など）</td><td></td><td>${yen(f.gross - f.net)}</td><td></td></tr>`) : '');
+      + (f && f.net != null ? `<tr><td><b>差引振込金額</b></td><td></td><td><b>${yen(f.net)}</b></td><td></td></tr>` : '')
+      + (f && f.net != null && f.gross - f.net - (f.tax || 0) ? `<tr><td>そのほかに引かれた額</td><td></td><td>${yen(f.gross - f.net - (f.tax || 0))}</td><td></td></tr>` : '');
     let note = '';
     if (f){
-      const d = f.gross - (s.pay + s.trans);
-      note = Math.abs(d) < 1 ? '計算と明細がぴったり合っています。'
-        : `明細のほうが ${signed(d)} です。` + (Math.abs((f.gross - f.trans) - s.pay) >= 1 && Math.abs(f.trans - s.trans) < 1 ? '交通費は合っているので、給与・手当（時間の数え方・手当・時給）がずれています。'
-          : Math.abs((f.gross - f.trans) - s.pay) < 1 ? '給与・手当は合っているので、交通費がずれています。' : '給与・手当と交通費の両方がずれています。')
-          + ' シフトの時間・手当・時給を見直してください。';
+      const fp = f.base + (f.allow || 0), d = fp + f.trans - (s.pay + s.trans);
+      const parts = split ? [['給与', f.base - s.base, '時間の数え方・時給'], ['手当', f.allow - s.allow, 'ココ得・雨・食事などの手当'], ['交通費', f.trans - s.trans, '交通費']]
+        : [['給与・手当', fp - s.pay, '時間の数え方・手当・時給'], ['交通費', f.trans - s.trans, '交通費']];
+      const bad = parts.filter(x => Math.abs(x[1]) >= 1);
+      note = !bad.length ? '計算と明細がぴったり合っています。'
+        : `明細のほうが ${signed(d)} です。` + bad.map(x => `${x[0]}が ${signed(x[1])}`).join('、') + ` ずれています（${bad.map(x => x[2]).join('・')}を見直してください）。`;
     }
     $('slipNote').textContent = note;
   }
-  ['slGross','slTrans','slTax','slNet'].forEach(id => $(id).addEventListener('input', e => { const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); paintSlip(); }));
+  ['slBase','slAllow','slTrans','slExp','slTax','slNet'].forEach(id => $(id).addEventListener('input', e => { const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); paintSlip(); }));
   const closeSlip = () => { $('slipSheet').hidden = true; slipKey = ''; resetSlipDel(); };
   $('slipClose').addEventListener('click', closeSlip);
   $('slipCancel').addEventListener('click', closeSlip);
   $('slipSheet').addEventListener('click', e => { if (e.target === $('slipSheet')) closeSlip(); });
   $('slipSave').addEventListener('click', () => {
     const f = slipForm();
-    if (!f){ $('slipNote').textContent = '総支給額を入れてください。'; return; }
-    if (f.trans > f.gross){ $('slipNote').textContent = '交通費が総支給額より大きくなっています。'; return; }
-    if (f.tax != null && f.tax > f.gross){ $('slipNote').textContent = '所得税が総支給額より大きくなっています。'; return; }
+    if (!f){ $('slipNote').textContent = '給与合計を入れてください。'; return; }
+    if (f.tax != null && f.tax > f.gross){ $('slipNote').textContent = '所得税が給与総合計より大きくなっています。'; return; }
     const k = slipKey; closeSlip();
-    putSlip(k, {...f, at: Date.now()});
+    const {netAuto, ...rec} = f;
+    putSlip(k, {...rec, at: Date.now()});
     showToast('給与明細を保存しました', false);
   });
   function resetSlipDel(){ const d = $('slipDel'); d.classList.remove('armed'); d.textContent = '明細を消す'; }
@@ -1911,7 +1931,7 @@ html.gate-open body{padding-bottom:0}
       let added = 0;
       for (const x of Object.values(src)){ if (validShift(x) && !shifts[x.id]){ putShift({id: x.id, date: x.date, start: x.start, end: x.end, brk: +x.brk || 0, job: JOBS[x.job] ? x.job : 'other', rank: RANKS.includes(x.rank) ? x.rank : '', wage: +x.wage || 0, transport: +x.transport || 0, meals: Math.min(2, +x.meals || 0), rain: !!x.rain, kake: !!x.kake, koko: !!x.koko, ensei: +x.ensei || 0, extras: cleanExtras(x.extras), cost: x.cost == null || x.cost === '' ? null : (+x.cost || 0), memo: String(x.memo || '').slice(0, 60), title: String(x.title || '').slice(0, 40), work: String(x.work || '').slice(0, 30)}); added++; } }
       let setMsg = '';
-      if (data.payslips && typeof data.payslips === 'object'){ let n = 0; for (const k in data.payslips){ const v = data.payslips[k]; if (!slips[k] && v && +v.gross >= 0){ putSlip(k, {gross: +v.gross, trans: +v.trans || 0, net: v.net == null ? null : +v.net, tax: v.tax == null ? null : +v.tax, at: +v.at || Date.now()}); n++; } } if (n) setMsg += `給与明細${n}件も読み込みました。`; }
+      if (data.payslips && typeof data.payslips === 'object'){ let n = 0; for (const k in data.payslips){ const v = data.payslips[k]; if (!slips[k] && v && +v.gross >= 0){ putSlip(k, {gross: +v.gross, trans: +v.trans || 0, net: v.net == null ? null : +v.net, tax: v.tax == null ? null : +v.tax, base: v.base == null ? null : +v.base, allow: v.allow == null ? null : +v.allow, exp: +v.exp || 0, at: +v.at || Date.now()}); n++; } } if (n) setMsg += `給与明細${n}件も読み込みました。`; }
       if (data.settings && (+data.settings.updatedAt || 0) > settings.updatedAt){ settings = normSettings(data.settings); saveSettings(true); setMsg = '設定も読み込みました。'; }
       render();
       say((added ? `${added} 件を読み込みました。` : '新しいシフトはありませんでした（すべて登録済み）。') + setMsg, added || setMsg ? 'ok' : '');
