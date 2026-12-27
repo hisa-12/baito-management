@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '7.6', date: '2026/12/27 11:31' };
+window.APP_VERSION = { no: '8.0', date: '2026/12/27 11:42' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -82,6 +82,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .sl-total{flex-direction:row !important;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:8px 12px}
 .sl-total span{font-size:13px;font-weight:700;color:var(--muted)}
 .sl-total b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.wp-list{display:flex;flex-direction:column;gap:6px}
+.wp-item{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px}
+.wp-dot{width:12px;height:12px;border-radius:50%}
+.wp-dot.lp{background:var(--teal)}
+.wp-tx{display:flex;flex-direction:column;min-width:0}
+.wp-tx b{font-size:14px;color:var(--ink)}
+.wp-tx span{font-size:11.5px;color:var(--muted)}
+.wp-item .btn{padding:5px 12px;font-size:13px}
+.wp-colors{display:flex;flex-wrap:wrap;gap:10px}
+.wp-col{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.wp-col.on{border-color:var(--ink)}
+.tag.wpt{background:color-mix(in srgb,var(--wpc) 18%,transparent);color:var(--wpc);font-weight:800}
 .calc-fab{position:absolute;z-index:5}
 .calc-host{position:relative}
 .calc-fab button{border:1px solid var(--line);background:var(--surface);color:var(--teal);border-radius:8px;padding:3px 7px;font-size:11.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer}
@@ -172,6 +184,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .shift .pay .ml{font-size:11px;color:var(--muted)}
 .pos{color:var(--teal)} .neg{color:var(--danger)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cal-d .dv.plan{color:var(--teal)}}
+.cal-d .dv.wpc{background:var(--wpc);color:#fff!important}
+.cal-d .dv.wpc.plan{background:transparent;color:var(--wpc)!important;box-shadow:inset 0 0 0 1px var(--wpc)}
 .cal-d.out{opacity:.4}
 .cal-d.today{border-color:var(--coin)}
 .cal-d.sel{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
@@ -673,6 +687,15 @@ html.gate-open body{padding-bottom:0}
       </div>
     </section>
 
+    <section id="wpSec">
+      <h2>勤務先（ほかのバイト）</h2>
+      <div class="backup pref">
+        <p class="msg">ライブパワー以外のバイトを始めたら、ここに勤務先を追加してください。時給・割増・交通費・締め日と給料日を入れると、シフトの入力で勤務先を選べるようになり、給料もその勤務先のルールで計算します。年収チェックと3か月平均は、全部の勤務先を合わせて計算します。</p>
+        <div class="wp-list" id="wpList"></div>
+        <div class="btn-row"><button class="btn" type="button" id="wpAdd">＋ 勤務先を追加</button></div>
+      </div>
+    </section>
+
     <section id="paydaySec">
       <h2>締め日・給料日</h2>
       <div class="backup pref">
@@ -736,6 +759,7 @@ html.gate-open body{padding-bottom:0}
           <li>予定の詳細かタイトルに「ココ得」（または「ココ特」）と書いてあれば、ココ特！手当（3,000円）も自動でオンになります</li>
         </ol>
         <p class="msg">※ Safariで開くので、Safariでも一度ログインしておいてください（ホーム画面のバイト帳には同期で反映されます）。</p>
+        <p class="msg">※ ほかの勤務先は、設定の「勤務先」で「iPhoneのカレンダーの名前」を入れると、そのカレンダーも一緒に読み込みます（その勤務先の時給・交通費で入ります）。勤務先やカレンダーの名前を変えたら、スクリプトをコピーし直して貼り替えてください。</p>
         <button class="btn primary" id="copyScript" type="button">Scriptable用のスクリプトをコピー</button>
         <p class="msg" id="copyMsg" aria-live="polite"></p>
         <p class="pref-k" style="margin-top:10px">毎日自動で送る（オートメーション用）</p>
@@ -818,17 +842,18 @@ html.gate-open body{padding-bottom:0}
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="edTitle">
     <div class="ed-head"><b id="edTitle">シフトを追加</b><button class="btn" id="edClose" type="button">閉じる</button></div>
     <div class="ed-grid">
+      <div class="field wide" id="fWpBox" hidden><label for="fWp">勤務先</label><select id="fWp" class="pref-sel" style="width:100%"></select></div>
       <div class="field wide"><label for="fDate">日付</label><input id="fDate" type="date"></div>
       <div class="field wide"><div class="chips" id="presetChips"></div></div>
       <div class="field"><label for="fStart">開始</label><input id="fStart" type="time"></div>
       <div class="field"><label for="fEnd">終了</label><input id="fEnd" type="time"></div>
-      <div class="field wide"><label for="fJob">業務</label><select id="fJob" class="pref-sel" style="width:100%"></select></div>
-      <div class="field"><label>ランク</label><div class="seg seg-wide" id="fRankSeg" role="group" aria-label="ランク"><button type="button" data-v="S">S</button><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div></div>
+      <div class="field wide lp-only"><label for="fJob">業務</label><select id="fJob" class="pref-sel" style="width:100%"></select></div>
+      <div class="field lp-only"><label>ランク</label><div class="seg seg-wide" id="fRankSeg" role="group" aria-label="ランク"><button type="button" data-v="S">S</button><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div></div>
       <div class="field"><label for="fWage">時給（円）</label><input id="fWage" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label for="fTrans">支給の交通費（円）</label><input id="fTrans" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label for="fCost">実際の交通費（円）</label><input id="fCost" inputmode="numeric" autocomplete="off" placeholder="未入力"></div>
       <div class="field wide" id="costHintBox" hidden><div class="chips" id="costHint"></div></div>
-      <div class="field wide"><label>手当</label><div class="chips" id="fAllow">
+      <div class="field wide lp-only"><label>手当</label><div class="chips" id="fAllow">
         <button class="chip" type="button" data-a="meal1">食事なし 1食 ¥800</button><button class="chip" type="button" data-a="meal2">食事なし 2食 ¥1,600</button>
         <button class="chip" type="button" data-a="rain">雨天 ¥500</button><button class="chip" type="button" data-a="kake">掛け持ち ¥500</button><button class="chip" type="button" data-a="koko">ココ特！ ¥3,000</button></div></div>
       <div class="field" id="fBrkBox"><label for="fBrk">休憩（分）</label><input id="fBrk" inputmode="numeric" autocomplete="off"></div>
@@ -885,6 +910,35 @@ html.gate-open body{padding-bottom:0}
       <button class="btn primary" id="slipSave" type="button">保存</button>
       <button class="btn" id="slipCancel" type="button">やめる</button>
       <button class="del" id="slipDel" type="button" hidden>明細を消す</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="wpSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="wpTitle">
+    <div class="ed-head"><b id="wpTitle">勤務先を追加</b><button class="btn" id="wpClose" type="button">閉じる</button></div>
+    <div class="ed-grid">
+      <div class="field wide"><label for="wName">名前</label><input id="wName" maxlength="20" autocomplete="off" placeholder="例：カフェ、塾、コンビニ" style="font-weight:600"></div>
+      <div class="field wide"><label>色（カレンダーでの見分け用）</label><div class="wp-colors" id="wColors"></div></div>
+      <div class="field"><label for="wWage">時給（円）</label><input id="wWage" inputmode="numeric" autocomplete="off" placeholder="1,200"></div>
+      <div class="field"><label for="wTrans">交通費（1回あたり・円）</label><input id="wTrans" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field"><label for="wNight">深夜（22〜5時）の割増（%）</label><input id="wNight" inputmode="numeric" autocomplete="off" placeholder="25"></div>
+      <div class="field"><label for="wOt">時間外の割増（%）</label><input id="wOt" inputmode="numeric" autocomplete="off" placeholder="25"></div>
+      <div class="field"><label for="wOtH">時間外になるのは（1回で何時間を超えたら）</label><input id="wOtH" inputmode="numeric" autocomplete="off" placeholder="8"></div>
+      <div class="field"><label for="wHol">土日祝の割増（%）</label><input id="wHol" inputmode="numeric" autocomplete="off" placeholder="0（なし）"></div>
+      <div class="field wide"><label for="wUnit">働いた時間の数え方</label><select id="wUnit" class="pref-sel" style="width:100%"><option value="1">1分単位</option><option value="5">5分単位（切り捨て）</option><option value="10">10分単位（切り捨て）</option><option value="15">15分単位（切り捨て）</option><option value="30">30分単位（切り捨て）</option></select></div>
+      <div class="field"><label for="wClose">締め日</label><select id="wClose" class="pref-sel" style="width:100%"></select></div>
+      <div class="field"><label for="wPayOff">給料日の月</label><select id="wPayOff" class="pref-sel" style="width:100%"><option value="0">締めた月</option><option value="1">翌月</option><option value="2">翌々月</option></select></div>
+      <div class="field"><label for="wPayDay">給料日</label><select id="wPayDay" class="pref-sel" style="width:100%"></select></div>
+      <div class="field"><label class="pref-check" style="margin-top:22px"><input type="checkbox" id="wPayShift" checked> 土日祝なら前の平日</label></div>
+      <div class="field wide"><label for="wCal">iPhoneのカレンダーの名前（読み込むとき・なくてもOK）</label><input id="wCal" maxlength="30" autocomplete="off" placeholder="例：カフェのバイト"></div>
+    </div>
+    <p class="hint" id="wpNote">深夜・時間外の割増は、法律では25%以上です。わからないところは、そのままで大丈夫です。</p>
+    <p class="err" id="wpErr" hidden></p>
+    <div class="ed-actions">
+      <button class="btn primary" id="wpSave" type="button">保存</button>
+      <button class="btn" id="wpCancel" type="button">やめる</button>
+      <button class="del" id="wpDel" type="button" hidden>この勤務先を消す</button>
     </div>
   </div>
 </div>
@@ -1001,15 +1055,34 @@ html.gate-open body{padding-bottom:0}
   }
   function fixOldWages(){
     for (const sh of Object.values(shifts)){
-      if (sh.date >= OLD_WAGES.until || !OLD_WAGES.w[sh.job] || !RANKS.includes(sh.rank)) continue;
+      if (sh.wp || sh.date >= OLD_WAGES.until || !OLD_WAGES.w[sh.job] || !RANKS.includes(sh.rank)) continue;
       if (+sh.wage === JOBS[sh.job].w[sh.rank]) putShift({...sh, wage: OLD_WAGES.w[sh.job][sh.rank]});
     }
   }
-  const jobLabel = sh => JOBS[sh.job] && sh.job !== 'other' ? `${JOBS[sh.job].name}（${sh.rank}）・` : '';
+  const WP = id => id ? settings.workplaces.find(w => w.id === id) || null : null;
+  const wpOf = sh => WP(sh && sh.wp);
+  const LP_NAME = 'ライブパワー';
+  const hasWps = () => settings.workplaces.length > 0;
+  const wpNameOf = sh => { const w = wpOf(sh); return w ? w.name : LP_NAME; };
+  const jobLabel = sh => { const w = wpOf(sh); if (w) return `${esc(w.name)}・`; return (hasWps() ? `${LP_NAME}・` : '') + (JOBS[sh.job] && sh.job !== 'other' ? `${JOBS[sh.job].name}（${sh.rank}）・` : ''); };
   const LINE_NAMES = {1360000: '税の扶養（19〜22歳以外）', 1500000: '社会保険の扶養（交通費込み）', 1590000: '税の扶養（19〜22歳）'};
   const LINE_WITH_TRANS = new Set([1500000]);
   const isRedDay = k => new Date(k + 'T00:00').getDay() === 0 || HOLIDAYS.has(k);
   const isOffDay = k => { const w = new Date(k + 'T00:00').getDay(); return w === 0 || w === 6 || HOLIDAYS.has(k); };
+
+  /* ---- 勤務先（ライブパワー以外のバイト）：時給・割増・交通費・締め日と給料日を自分で決める ---- */
+  const WP_COLORS = ['#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#0ea5e9', '#84cc16', '#64748b'];
+  function normWp(w){
+    if (!w || !/^w[0-9a-z]{1,12}$/.test(w.id)) return null;
+    const n = (v, d, lo, hi) => { v = Math.round(+v); return isFinite(v) && v >= lo && v <= hi ? v : d; };
+    return { id: w.id, name: String(w.name || '').trim().slice(0, 20) || '勤務先',
+      color: WP_COLORS.includes(w.color) ? w.color : WP_COLORS[0],
+      wage: n(w.wage, 1200, 0, 100000), transport: n(w.transport, 0, 0, 100000),
+      night: n(w.night, 25, 0, 100), ot: n(w.ot, 25, 0, 100), otH: n(w.otH, 8, 1, 24), hol: n(w.hol, 0, 0, 100),
+      unit: [1, 5, 10, 15, 30].includes(+w.unit) ? +w.unit : 1,
+      closeDay: n(w.closeDay, 0, 0, 28), payOffset: n(w.payOffset, 1, 0, 2), payDay: n(w.payDay, 25, 0, 31), payShift: w.payShift !== false,
+      cal: String(w.cal || '').trim().slice(0, 30) };
+  }
 
   /* ---- 設定（ログイン中は端末間で共有） ---- */
   const LS_SET = 'baito-settings', LS_SHIFTS = 'baito-shifts', LS_THEME = 'baito-theme', LS_NOGATE = 'baito-no-login-screen';
@@ -1031,6 +1104,7 @@ html.gate-open body{padding-bottom:0}
       avgLimit: [0, 1300000, 1500000].includes(+o.avgLimit) ? +o.avgLimit : 1500000,
       moneyView: ['pay','trans','net'].includes(o.moneyView) ? o.moneyView : 'pay',
       calView: ['time','pay','work','title','job'].includes(o.calView) ? o.calView : 'time',
+      workplaces: (Array.isArray(o.workplaces) ? o.workplaces : []).map(normWp).filter(Boolean).slice(0, 8),
       myFares: (Array.isArray(o.myFares) ? o.myFares : []).map(f => ({name: String((f && f.name) || '').trim().slice(0, 30), amt: Math.max(0, Math.min(20000, Math.round(+(f && f.amt) || 0)))})).filter(f => f.name).slice(0, 40),
       updatedAt: +o.updatedAt || 0,
     };
@@ -1044,7 +1118,31 @@ html.gate-open body{padding-bottom:0}
 
   /* ---- 給料の計算 ---- */
   // 給料表どおり：15分単位（切り捨て）、8時間超は時間外、22〜翌5時は深夜加算、最低保証、手当
+  // 自分で追加した勤務先の計算：決めた単位で切り捨て、○時間超は時間外、22〜翌5時は深夜、土日祝の割増（決めた場合）
+  function calcW(sh, W){
+    const s = toMin(sh.start); let e = toMin(sh.end);
+    if (e <= s) e += 1440;
+    const isNight = m => { const x = m % 1440; return x < 300 || x >= 1320; };
+    const brk = Math.max(0, +sh.brk || 0);
+    const work = Math.floor(Math.max(0, (e - s) - brk) / W.unit) * W.unit;
+    let dayAll = 0; for (let m = s; m < e; m++) if (!isNight(m)) dayAll++;
+    let skipD = Math.min(brk, dayAll), skipN = brk - skipD, cnt = 0, rd = 0, rn = 0, od = 0, on = 0;
+    for (let m = s; m < e && cnt < work; m++){
+      const n = isNight(m);
+      if (!n && skipD > 0){ skipD--; continue; }
+      if (n && skipN > 0){ skipN--; continue; }
+      const ot = cnt >= W.otH * 60; cnt++;
+      if (ot){ if (n) on++; else od++; } else { if (n) rn++; else rd++; }
+    }
+    const wage = +sh.wage || 0, hol = W.hol && isOffDay(sh.date) ? W.hol / 100 : 0;
+    const base = Math.round(((rd + rn) * wage + (od + on) * wage * (1 + W.ot / 100) + (rn + on) * wage * W.night / 100 + work * wage * hol) / 60);
+    const allow = extrasSum(sh), trans = +sh.transport || 0;
+    const cost = sh.cost == null || sh.cost === '' ? null : (+sh.cost || 0);
+    return { work, night: W.night ? rn + on : 0, over: W.ot ? od + on : 0, base, allow, pay: base + allow, guaranteed: false, minH: 0, bonus: 0, trans, cost, hol: !!hol, unit: W.unit, wp: W,
+      diff: cost == null ? null : trans - cost, net: base + allow + (cost == null ? 0 : trans - cost) };
+  }
   function calc(sh){
+    const W = wpOf(sh); if (W) return calcW(sh, W);
     const s = toMin(sh.start); let e = toMin(sh.end);
     if (e <= s) e += 1440;                                   // 日付をまたぐ
     const isNight = m => { const x = m % 1440; return x < 300 || x >= 1320; };
@@ -1097,9 +1195,21 @@ html.gate-open body{padding-bottom:0}
 
   /* ---- 締め日・給料日 ---- */
   // 勤務日 → 締めの区切り（key）、勤務期間の表示、支給日
-  function periodInfo(k){
+  function periodInfo(k, sh){
     const [y, m, d] = k.split('-').map(Number);
     let key, label, py, pm, pd;
+    const W = wpOf(sh);
+    if (W){
+      // 自分で追加した勤務先：その勤務先の締め日・給料日
+      let cy = y, cm = m;
+      if (W.closeDay && d > W.closeDay){ cm++; if (cm > 12){ cm = 1; cy++; } }
+      key = `${W.id}:${cy}-${pad(cm)}`; label = `${W.name}・${periodRange(cy, cm, W.closeDay)}`;
+      py = cy; pm = cm + W.payOffset; while (pm > 12){ pm -= 12; py++; }
+      pd = W.payDay === 0 ? lastDay(py, pm) : Math.min(W.payDay, lastDay(py, pm));
+      let dt = new Date(py, pm - 1, pd);
+      if (W.payShift) while (isOffDay(dayKey(dt))) dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1);
+      return {key, label, wp: W, pay: {y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate()}};
+    }
     if (settings.payMode === 'twice'){
       // 1〜15日 → 当月25日、16日〜末日 → 翌月10日
       if (d <= 15){ key = `${y}-${pad(m)}-1`; label = `${m}/1〜${m}/15`; py = y; pm = m; pd = 25; }
@@ -1113,10 +1223,11 @@ html.gate-open body{padding-bottom:0}
     }
     let dt = new Date(py, pm - 1, pd);
     if (settings.payShift) while (isOffDay(dayKey(dt))) dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1);   // 土日祝は前の営業日
+    if (hasWps()) label = `${LP_NAME}・${label}`;
     return {key, label, pay: {y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate()}};
   }
-  function periodRange(cy, cm){
-    const c = settings.closeDay;
+  function periodRange(cy, cm, cd){
+    const c = cd == null ? settings.closeDay : cd;
     const endD = c === 0 ? lastDay(cy,cm) : Math.min(c, lastDay(cy,cm));
     let py = cy, pm = cm - 1; if (pm < 1){ pm = 12; py--; }
     const prevEnd = c === 0 ? lastDay(py,pm) : Math.min(c, lastDay(py,pm));
@@ -1192,9 +1303,10 @@ html.gate-open body{padding-bottom:0}
   function cellText(sh, k, t){
     const c = calc(sh), v = settings.calView;
     const txt = v === 'pay' ? compact(moneyOf(c)) : v === 'work' ? hmShort(c.work) : v === 'title' ? esc(titleOf(sh) || '—') : v === 'job' ? esc(workOf(sh) || '—') : `${shortT(sh.start)}-<wbr>${shortT(sh.end)}`;
-    return `<span class="dv${k > t ? ' plan' : ''}${v === 'title' || v === 'job' ? ' txt' : ''}">${txt}</span>`;
+    const W = wpOf(sh);
+    return `<span class="dv${k > t ? ' plan' : ''}${v === 'title' || v === 'job' ? ' txt' : ''}${W ? ' wpc' : ''}"${W ? ` style="--wpc:${W.color}"` : ''}>${txt}</span>`;
   }
-  const tagsOf = (sh, c) => (c.guaranteed ? '<span class="tag">最低保証</span>' : '') + (c.over ? '<span class="tag h">時間外</span>' : '') + (c.night ? '<span class="tag n">深夜</span>' : '') + (sh.koko ? '<span class="tag">ココ特！</span>' : '') + (c.allow ? '<span class="tag">手当</span>' : '') + (sh.date > today() ? '<span class="tag p">予定</span>' : '');
+  const tagsOf = (sh, c) => (c.wp ? `<span class="tag wpt" style="--wpc:${c.wp.color}">${esc(c.wp.name)}</span>` : '') + (c.hol ? '<span class="tag">休日割増</span>' : '') + (c.guaranteed ? '<span class="tag">最低保証</span>' : '') + (c.over ? '<span class="tag h">時間外</span>' : '') + (c.night ? '<span class="tag n">深夜</span>' : '') + (sh.koko ? '<span class="tag">ココ特！</span>' : '') + (c.allow ? '<span class="tag">手当</span>' : '') + (sh.date > today() ? '<span class="tag p">予定</span>' : '');
 
   function render(){
     $('jobName').textContent = settings.jobName;
@@ -1313,7 +1425,7 @@ html.gate-open body{padding-bottom:0}
     $('yearTitle').textContent = `${sumYear}年`;
     const t = today(), groups = {};
     for (const sh of all()){
-      const pi = periodInfo(sh.date);
+      const pi = periodInfo(sh.date, sh);
       if (pi.pay.y !== sumYear) continue;
       (groups[pi.key] ||= {pd: pi.pay, label: pi.label, list: []}).list.push(sh);
     }
@@ -1337,7 +1449,7 @@ html.gate-open body{padding-bottom:0}
     let next = items.find(x => !x.paid);
     // 本当の次の給料日（年をまたいでも探す）。年末（12/26〜）は来年の分になるので、今年を見ているときはそれを出す
     const ng = {};
-    for (const sh of all()){ const pi = periodInfo(sh.date), pk = `${pi.pay.y}-${pad(pi.pay.m)}-${pad(pi.pay.d)}`; if (pk > t) (ng[pi.key] ||= {pd: pi.pay, label: pi.label, list: [], pk}).list.push(sh); }
+    for (const sh of all()){ const pi = periodInfo(sh.date, sh), pk = `${pi.pay.y}-${pad(pi.pay.m)}-${pad(pi.pay.d)}`; if (pk > t) (ng[pi.key] ||= {pd: pi.pay, label: pi.label, list: [], pk}).list.push(sh); }
     const nk = Object.keys(ng).sort((a, b) => ng[a].pk.localeCompare(ng[b].pk))[0], realNextPk = nk ? ng[nk].pk : '';
     if (!next && sumYear === +t.slice(0, 4)){
       if (nk){ const g = ng[nk]; slipGroups[nk] = g; next = {k: nk, g, s: sumOf(g.list), paid: false, sl: slips[nk], pk: g.pk, nextYear: true}; }
@@ -1402,7 +1514,7 @@ html.gate-open body{padding-bottom:0}
     const box = $('avg3'), L = settings.avgLimit;
     box.hidden = !L; if (!L) return;
     const t = today(), per = {}, groups = {};
-    for (const sh of all()){ const pi = periodInfo(sh.date); (groups[pi.key] ||= {pd: pi.pay, list: []}).list.push(sh); }
+    for (const sh of all()){ const pi = periodInfo(sh.date, sh); (groups[pi.key] ||= {pd: pi.pay, list: []}).list.push(sh); }
     for (const k in groups){
       const g = groups[k], s = sumOf(g.list), sl = slips[k], mk = `${g.pd.y}-${pad(g.pd.m)}`, pk = `${mk}-${pad(g.pd.d)}`;
       const a = per[mk] ||= {amt: 0, plan: false};
@@ -1556,7 +1668,7 @@ html.gate-open body{padding-bottom:0}
   let chartMetric = METRICS[lsG('metric')] ? lsG('metric') : 'pay';
   let chartBasis = lsG('basis') === 'pay' ? 'pay' : 'work';
   // グラフの日付：働いた日 or 給料日
-  const chartDate = sh => { if (chartBasis !== 'pay') return sh.date; const p = periodInfo(sh.date).pay; return `${p.y}-${pad(p.m)}-${pad(p.d)}`; };
+  const chartDate = sh => { if (chartBasis !== 'pay') return sh.date; const p = periodInfo(sh.date, sh).pay; return `${p.y}-${pad(p.m)}-${pad(p.d)}`; };
   let chartSel = '', chartHover = '', chartOff = 0, chartTag = () => {};
   const UNIT = {day: {name: '日', count: () => chartRange}, week: {name: '週', count: () => 8}, month: {name: '月', count: () => 12}, year: {name: '年', count: () => 5}};
   function bucketStart(unit, back){
@@ -1739,7 +1851,12 @@ html.gate-open body{padding-bottom:0}
   /* ---- シフトの入力・編集 ---- */
   let editing = null, fRank = 'C', fMeals = 0, fRain = false, fKake = false, fKoko = false;
   $('fJob').innerHTML = Object.entries(JOBS).map(([k, j]) => `<option value="${k}">${j.name}${j.min ? `（最低${j.min}時間）` : ''}</option>`).join('');
+  const edWp = () => WP($('fWp').value);
   function paintEditor(){
+    const W = edWp();
+    document.querySelectorAll('#sheet .lp-only').forEach(el => el.hidden = !!W);
+    $('fBrkBox').hidden = !W && !settings.useBreak;
+    if (W){ $('fWage').readOnly = false; $('fWage').style.opacity = ''; return; }
     document.querySelectorAll('#fRankSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === fRank ? 'true' : 'false'));
     document.querySelectorAll('#fAllow .chip').forEach(c => { const a = c.dataset.a; c.classList.toggle('on', a === 'meal1' ? fMeals === 1 : a === 'meal2' ? fMeals === 2 : a === 'rain' ? fRain : a === 'koko' ? fKoko : fKake); });
     const tw = tableWage($('fJob').value, fRank, $('fDate').value);
@@ -1758,17 +1875,21 @@ html.gate-open body{padding-bottom:0}
     $('fStart').value = sh ? sh.start : p0[0];
     $('fEnd').value = sh ? sh.end : p0[1];
     $('fBrk').value = sh ? (+sh.brk || 0) : 0;
+    // 勤務先（ライブパワー＋自分で追加したもの）
+    $('fWpBox').hidden = !hasWps();
+    $('fWp').innerHTML = `<option value="">${LP_NAME}</option>` + settings.workplaces.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
+    $('fWp').value = sh && WP(sh.wp) ? sh.wp : (!sh && edLastWp && WP(edLastWp) ? edLastWp : '');
+    const W0 = edWp();
     $('fJob').value = sh ? (JOBS[sh.job] ? sh.job : 'other') : settings.job;
     fRank = sh ? (RANKS.includes(sh.rank) ? sh.rank : settings.rank) : settings.rank;
     fMeals = sh ? (+sh.meals || 0) : 0; fRain = sh ? !!sh.rain : false; fKake = sh ? !!sh.kake : false; fKoko = sh ? !!sh.koko : false;
-    $('fWage').value = fmt(sh ? sh.wage : (tableWage(settings.job, settings.rank, k) ?? settings.wage));
-    $('fTrans').value = fmt(sh ? (sh.transport || 0) : settings.transport);
+    $('fWage').value = fmt(sh ? sh.wage : W0 ? W0.wage : (tableWage(settings.job, settings.rank, k) ?? settings.wage));
+    $('fTrans').value = fmt(sh ? (sh.transport || 0) : W0 ? W0.transport : settings.transport);
     $('fExtras').innerHTML = ''; cleanExtras(sh && sh.extras).forEach(x => addExtraRow(x.name, x.amt));
-    $('fCost').value = sh ? (sh.cost == null || sh.cost === '' ? '' : fmt(sh.cost)) : (settings.cost ? fmt(settings.cost) : '');
+    $('fCost').value = sh ? (sh.cost == null || sh.cost === '' ? '' : fmt(sh.cost)) : (!W0 && settings.cost ? fmt(settings.cost) : '');
     $('fMemo').value = sh ? (sh.memo || '') : '';
     paintEditor();
     $('presetChips').innerHTML = presets.map(p => `<button class="chip" type="button" data-p="${p}">${p.replace('-', '〜')}</button>`).join('');
-    $('fBrkBox').hidden = !settings.useBreak;
     $('edDel').hidden = !sh; $('edCopy').hidden = !sh; resetDel(); $('edErr').hidden = true;
     $('sheet').hidden = false;
     preview(); paintCostHint();
@@ -1780,7 +1901,8 @@ html.gate-open body{padding-bottom:0}
       date: $('fDate').value, start: $('fStart').value, end: $('fEnd').value,
       brk: toInt($('fBrk').value) || 0, job: $('fJob').value, rank: fRank, wage: toInt($('fWage').value) || 0, transport: toInt($('fTrans').value) || 0,
       meals: fMeals, rain: fRain, kake: fKake, koko: fKoko, ensei: 0, extras: readExtras(), cost: $('fCost').value.trim() === '' ? null : (toInt($('fCost').value) || 0), memo: $('fMemo').value.trim().slice(0, 60),
-      ...(editing && editing.title ? {title: editing.title} : {}), ...(editing && editing.work ? {work: editing.work} : {}) };
+      ...(editing && editing.title ? {title: editing.title} : {}), ...(editing && editing.work ? {work: editing.work} : {}),
+      ...(edWp() ? {wp: edWp().id, job: 'other', rank: '', meals: 0, rain: false, kake: false, koko: false} : {}) };
   }
   // 同じ会場で前に入れた実費を、ワンタップで入れられるようにする
   const venueOf = sh => { const at = (String(sh.memo || '').split('＠')[1] || '').split('／')[0].trim(), f = venueFare(`${at} ${sh.title || ''} ${sh.memo || ''}`); return f ? f.k : at ? normV(at) : ''; };
@@ -1810,13 +1932,22 @@ html.gate-open body{padding-bottom:0}
     $('pvPay').textContent = yen(c.pay);
     $('pvNet').textContent = yen(c.net);
     $('pvSub').textContent = [c.guaranteed ? `最低保証（${c.minH}時間分）` : '', c.over ? `時間外 ${hm(c.over)}` : '', c.night ? `深夜 ${hm(c.night)}` : '', c.allow ? `手当 ${yen(c.allow)}` : '',
-      `支給の交通費 ${yen(c.trans)}${c.bonus ? `（補助手当${yen(c.bonus)}込み）` : ''}`, c.cost == null ? '実費未入力' : `実費 ${yen(c.cost)}（差額 ${signed(c.diff)}）`, toMin(sh.end) <= toMin(sh.start) ? '翌日まで' : '', '15分単位で計算'].filter(Boolean).join('・');
+      c.hol ? `休日割増 ${c.wp.hol}%` : '',
+      `支給の交通費 ${yen(c.trans)}${c.bonus ? `（補助手当${yen(c.bonus)}込み）` : ''}`, c.cost == null ? '実費未入力' : `実費 ${yen(c.cost)}（差額 ${signed(c.diff)}）`, toMin(sh.end) <= toMin(sh.start) ? '翌日まで' : '', c.wp ? (c.unit > 1 ? `${c.unit}分単位で計算` : '1分単位で計算') : '15分単位で計算'].filter(Boolean).join('・');
   }
   ['fStart','fEnd','fBrk','fWage','fTrans','fCost'].forEach(id => $(id).addEventListener('input', preview));
   $('fTrans').addEventListener('input', () => paintCostHint());
   ['fBrk','fWage','fTrans','fCost'].forEach(id => $(id).addEventListener('input', e => { const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); }));
   $('fDate').addEventListener('change', () => { paintEditor(); preview(); });
   $('fJob').addEventListener('change', () => { paintEditor(); preview(); });
+  let edLastWp = '';
+  $('fWp').addEventListener('change', () => {
+    const W = edWp(); edLastWp = $('fWp').value;
+    // 勤務先を変えたら、その勤務先の時給と交通費にする
+    $('fWage').value = fmt(W ? W.wage : (tableWage($('fJob').value, fRank, $('fDate').value) ?? settings.wage));
+    $('fTrans').value = fmt(W ? W.transport : settings.transport);
+    paintEditor(); preview(); paintCostHint();
+  });
   $('fRankSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ fRank = b.dataset.v; paintEditor(); preview(); } });
   $('fAllow').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return; const a = c.dataset.a;
@@ -1869,6 +2000,57 @@ html.gate-open body{padding-bottom:0}
   $('fExtraAdd').addEventListener('click', () => { const r = addExtraRow('', 0); if (r) r.querySelector('.nm').focus(); });
   $('fExtras').addEventListener('input', e => { if (e.target.classList.contains('amt')){ const v = toInt(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); } preview(); });
   $('fExtras').addEventListener('click', e => { const b = e.target.closest('.x'); if (b){ b.closest('.extra-row').remove(); preview(); } });
+
+  /* ---- 勤務先の設定 ---- */
+  let wpEditing = null, wpColor = WP_COLORS[0];
+  function paintWpList(){
+    const cnt = id => all().filter(sh => (sh.wp || '') === id).length;
+    const payTxt = w => `${w.closeDay ? w.closeDay + '日' : '月末'}締め・${['当月', '翌月', '翌々月'][w.payOffset]}${w.payDay ? w.payDay + '日' : '末日'}払い`;
+    $('wpList').innerHTML = `<div class="wp-item"><span class="wp-dot lp"></span><div class="wp-tx"><b>${LP_NAME}</b><span>給料表・手当・料金表で計算（ほかの設定項目）・${cnt('')}件</span></div></div>`
+      + settings.workplaces.map(w => `<div class="wp-item"><span class="wp-dot" style="background:${w.color}"></span><div class="wp-tx"><b>${esc(w.name)}</b><span>時給 ${yen(w.wage)}・交通費 ${yen(w.transport)}・${payTxt(w)}・${cnt(w.id)}件</span></div><button class="btn" type="button" data-wp="${w.id}">編集</button></div>`).join('');
+  }
+  $('wClose').innerHTML = '<option value="0">月末</option>' + Array.from({length: 28}, (_, i) => `<option value="${i + 1}">${i + 1}日</option>`).join('');
+  $('wPayDay').innerHTML = '<option value="0">末日</option>' + Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i + 1}日</option>`).join('');
+  function paintWpColors(){ $('wColors').innerHTML = WP_COLORS.map(c => `<button type="button" class="wp-col${c === wpColor ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="色" aria-pressed="${c === wpColor}"></button>`).join(''); }
+  $('wColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b){ wpColor = b.dataset.c; paintWpColors(); } });
+  function openWp(w){
+    wpEditing = w || null;
+    const d = w || normWp({id: 'wtmp', name: '', color: WP_COLORS[settings.workplaces.length % WP_COLORS.length]});
+    $('wpTitle').textContent = w ? '勤務先を編集' : '勤務先を追加';
+    $('wName').value = w ? w.name : '';
+    wpColor = d.color; paintWpColors();
+    $('wWage').value = w ? fmt(d.wage) : ''; $('wTrans').value = w ? fmt(d.transport) : '';
+    $('wNight').value = d.night; $('wOt').value = d.ot; $('wOtH').value = d.otH; $('wHol').value = d.hol || '';
+    $('wUnit').value = String(d.unit); $('wClose').value = String(d.closeDay); $('wPayOff').value = String(d.payOffset); $('wPayDay').value = String(d.payDay);
+    $('wPayShift').checked = d.payShift; $('wCal').value = d.cal;
+    $('wpDel').hidden = !w; $('wpDel').classList.remove('armed'); $('wpDel').textContent = 'この勤務先を消す';
+    $('wpErr').hidden = true; $('wpSheet').hidden = false;
+  }
+  const closeWp = () => { $('wpSheet').hidden = true; wpEditing = null; };
+  $('wpAdd').addEventListener('click', () => { if (settings.workplaces.length >= 8) return showToast('勤務先は8つまでです', false); openWp(null); });
+  $('wpList').addEventListener('click', e => { const b = e.target.closest('[data-wp]'); if (b) openWp(WP(b.dataset.wp)); });
+  $('wpClose').addEventListener('click', closeWp); $('wpCancel').addEventListener('click', closeWp);
+  $('wpSheet').addEventListener('click', e => { if (e.target === $('wpSheet')) closeWp(); });
+  $('wpSave').addEventListener('click', () => {
+    const name = $('wName').value.trim(), num = (id, d) => { const v = toInt($(id).value); return isNaN(v) ? d : v; };
+    if (!name){ $('wpErr').textContent = '名前を入れてください。'; $('wpErr').hidden = false; return; }
+    if (name === LP_NAME || settings.workplaces.some(w => w.name === name && (!wpEditing || w.id !== wpEditing.id))){ $('wpErr').textContent = '同じ名前の勤務先があります。'; $('wpErr').hidden = false; return; }
+    const id = wpEditing ? wpEditing.id : 'w' + Date.now().toString(36);
+    const w = normWp({id, name, color: wpColor, wage: num('wWage', 0), transport: num('wTrans', 0), night: num('wNight', 25), ot: num('wOt', 25), otH: num('wOtH', 8), hol: num('wHol', 0),
+      unit: +$('wUnit').value, closeDay: +$('wClose').value, payOffset: +$('wPayOff').value, payDay: +$('wPayDay').value, payShift: $('wPayShift').checked, cal: $('wCal').value});
+    if (!w.wage){ $('wpErr').textContent = '時給を入れてください。'; $('wpErr').hidden = false; return; }
+    settings.workplaces = wpEditing ? settings.workplaces.map(x => x.id === id ? w : x) : settings.workplaces.concat(w);
+    closeWp(); saveSettings(); paintWpList(); render();
+    showToast(wpEditing ? '勤務先を保存しました' : `「${w.name}」を追加しました。シフトの入力で選べます`, false);
+  });
+  $('wpDel').addEventListener('click', () => {
+    const d = $('wpDel'), w = wpEditing; if (!w) return;
+    const n = all().filter(sh => sh.wp === w.id).length;
+    if (n){ $('wpErr').textContent = `この勤務先のシフトが${n}件あるので消せません。先にシフトを消すか、ほかの勤務先に変えてください。`; $('wpErr').hidden = false; return; }
+    if (!d.classList.contains('armed')){ d.classList.add('armed'); d.textContent = 'もう一度押すと消す'; return; }
+    settings.workplaces = settings.workplaces.filter(x => x.id !== w.id);
+    closeWp(); saveSettings(); paintWpList(); render(); showToast('勤務先を消しました', false);
+  });
 
   /* ---- 数字の欄で計算できるようにする ----
      ・パソコンなどで「820+820」のように打つと、欄から出たとき（Enterでも）に計算して金額にする
@@ -1973,7 +2155,7 @@ html.gate-open body{padding-bottom:0}
   })();
   const segSet = (id, v) => document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'));
   function fillSettings(){
-    paintFares();
+    paintFares(); if (typeof paintWpList === 'function') paintWpList();
     const keep = el => document.activeElement !== el;
     if (keep($('sJob'))) $('sJob').value = settings.jobName;
     if (keep($('sWage'))) $('sWage').value = fmt(settings.wage);
@@ -2021,7 +2203,7 @@ html.gate-open body{padding-bottom:0}
 
   /* 設定の各項目は折りたたみ（タイトルをタップで開く） */
   (() => {
-    for (const id of ['themeSec','paySec','paydaySec','lineSec','viewSec','calSec','fareSec','syncSec','backupSec']){
+    for (const id of ['themeSec','paySec','wpSec','paydaySec','lineSec','viewSec','calSec','fareSec','syncSec','backupSec']){
       const sec = $(id), h = sec && sec.querySelector(':scope > h2'); if (!h) continue;
       const body = document.createElement('div'); body.id = id + 'Body'; body.hidden = true;
       while (h.nextSibling) body.appendChild(h.nextSibling);
@@ -2060,7 +2242,7 @@ html.gate-open body{padding-bottom:0}
     if (!list.length) return say('まだシフトがありません。', 'bad');
     const q = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
     const head = ['日付','開始','終了','休憩(分)','勤務(分)','時間外(分)','深夜(分)','業務','ランク','時給','最低保証','給与','手当','交通費','実際の交通費','実質','支給日','メモ'];
-    const rows = list.map(sh => { const c = calc(sh), pd = periodInfo(sh.date).pay;
+    const rows = list.map(sh => { const c = calc(sh), pd = periodInfo(sh.date, sh).pay;
       return [sh.date, sh.start, sh.end, +sh.brk || 0, c.work, c.over, c.night, JOBS[sh.job] ? JOBS[sh.job].name : '', sh.rank || '', sh.wage, c.guaranteed ? '適用' : '', c.base, c.allow, c.trans, c.cost == null ? '' : c.cost, c.net, `${pd.y}-${pad(pd.m)}-${pad(pd.d)}`, sh.memo || ''].map(q).join(','); });
     const name = `baito-${stamp()}.csv`;
     saveBlob(name, new Blob(['﻿' + [head.join(','), ...rows].join('\r\n')], {type: 'text/csv'}), 'text/csv', () => say(`${list.length} 件を表計算用のファイルにしました（${name}）。`, 'ok'));
@@ -2176,8 +2358,9 @@ html.gate-open body{padding-bottom:0}
   let impRemoved = [];
   function processImport(list, inboxAt){
     // 新しいスクリプトは {r: [読み込んだ最初の日, 最後の日], l: 予定の一覧}、前のスクリプトは一覧だけを送ってくる
-    let range = null;
-    if (list && !Array.isArray(list) && Array.isArray(list.l)){ if (Array.isArray(list.r) && list.r.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) range = list.r; list = list.l; }
+    let range = null, ps = null;
+    if (list && !Array.isArray(list) && Array.isArray(list.l)){ if (Array.isArray(list.r) && list.r.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) range = list.r; if (Array.isArray(list.ps)) ps = new Set(list.ps.map(String)); list = list.l; }
+    if (!ps) ps = new Set(['']);   // 前のスクリプトはライブパワーのカレンダーだけ
     if (!Array.isArray(list)) { if (inboxAt) markInbox(inboxAt); return; }
     const idOf = x => 'c' + String(x.k).replace(/[^A-Za-z0-9_]/g, '').slice(0, 60);
     const inList = new Set(list.filter(x => x && typeof x.k === 'string').map(idOf));
@@ -2193,8 +2376,9 @@ html.gate-open body{padding-bottom:0}
         const moved = !old && pre.length > 4 ? all().find(o => o.id !== id && o.id.startsWith(pre + '_') && !inList.has(o.id) && o.date >= r0 && o.date <= r1 && !claimed.has(o.id)) : null;
         if (moved) claimed.add(moved.id);
         const dup = !old && !moved && all().some(o => o.date === x.d && o.start === x.s);
-        const koko = !!x.c || /ココ[特得]/.test(String(x.w || '') + String(x.t || '')), timeSame = old && old.date === x.d && old.start === x.s && old.end === x.e, kokoNew = old && koko && !old.koko;
-        const fare = venueFare(`${x.l || ''} ${x.t || ''}`);
+        const W = WP(x.p);   // 自分で追加した勤務先のカレンダーから来た予定（ライブパワーの手当・料金表は使わない）
+        const koko = !W && (!!x.c || /ココ[特得]/.test(String(x.w || '') + String(x.t || ''))), timeSame = old && old.date === x.d && old.start === x.s && old.end === x.e, kokoNew = old && koko && !old.koko;
+        const fare = W ? null : venueFare(`${x.l || ''} ${x.t || ''}`);
         // 前に読み込んだシフトの交通費が「いつもの金額」のままなら、表の金額に直す（自分で直した金額はそのまま）
         const fareFix = !!(old && fare && fare.amt !== +old.transport && +old.transport === settings.transport);
         const status = old ? (timeSame && !kokoNew && !fareFix ? 'same' : 'changed') : moved ? 'moved' : dup ? 'dup' : 'new';
@@ -2203,12 +2387,13 @@ html.gate-open body{padding-bottom:0}
         const mw = moved && +moved.wage === tableWage(moved.job, moved.rank, moved.date) ? (tableWage(moved.job, moved.rank, x.d) ?? moved.wage) : moved && moved.wage;
         const sh = moved ? {...moved, id, date: x.d, start: x.s, end: x.e, wage: mw, koko: !!moved.koko || koko, title: String(x.t || '').slice(0, 40) || moved.title, work: String(x.w || '').slice(0, 30) || moved.work}
           : old ? {...old, date: x.d, start: x.s, end: x.e, koko: !!old.koko || koko, transport: fareFix ? fare.amt : old.transport, title: old.title || String(x.t || '').slice(0, 40), work: old.work || String(x.w || '').slice(0, 30)}
+          : W ? {id, wp: W.id, date: x.d, start: x.s, end: x.e, brk: 0, job: 'other', rank: '', wage: W.wage, transport: W.transport, meals: 0, rain: false, kake: false, koko: false, ensei: 0, cost: null, memo, title: String(x.t || '').slice(0, 40), work: String(x.w || '').slice(0, 30)}
           : {id, date: x.d, start: x.s, end: x.e, brk: 0, job, rank: settings.rank, wage: tableWage(job, settings.rank, x.d) ?? settings.wage, transport: fare ? fare.amt : settings.transport, meals: 0, rain: false, kake: false, koko, ensei: 0, cost: settings.cost ? settings.cost : null, memo, title: String(x.t || '').slice(0, 40), work: String(x.w || '').slice(0, 30)};
         return {sh, old, moved, status, timeSame, kokoNew, fare, fareFix, on: status === 'new' || status === 'changed' || status === 'moved'};
       }).sort((a, b) => (a.sh.date + a.sh.start).localeCompare(b.sh.date + b.sh.start));
     // カレンダーから消えた予定：読み込んだ範囲にある、カレンダーから読み込んだシフト（IDが c で始まる）のうち、今回の一覧にないもの
     // （予定が1件も届かなかったときは、読み込みの失敗かもしれないので消さない）
-    impRemoved = list.length && r0 && r1 ? all().filter(o => /^c/.test(o.id) && o.date >= r0 && o.date <= r1 && !inList.has(o.id) && !claimed.has(o.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) : [];
+    impRemoved = list.length && r0 && r1 ? all().filter(o => /^c/.test(o.id) && ps.has(o.wp || '') && o.date >= r0 && o.date <= r1 && !inList.has(o.id) && !claimed.has(o.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) : [];
     const show = impItems.filter(x => x.status !== 'same'), same = impItems.length - show.length;
     if (inboxAt && !impRemoved.length && !show.some(x => x.status === 'new' || x.status === 'changed' || x.status === 'moved')){ markInbox(inboxAt); impItems = []; return; }   // 自動のときは、変わったものがなければ何も出さない
     impInboxAt = inboxAt;
@@ -2221,7 +2406,7 @@ html.gate-open body{padding-bottom:0}
         : x.status === 'moved' ? `<span class="tag">日付が変わった（${dayLabel(x.moved.date)}から）</span>`
         : '<span class="tag h">同じ時間のシフトあり</span>';
       return `<label class="shift imp"><input type="checkbox" data-i="${i}"${x.on ? ' checked' : ''}><div><div class="dl">${dayLabel(x.sh.date)}${tag}</div><div class="tm">${x.sh.start}〜${x.sh.end}</div>`
-        + `<div class="sb">${jobLabel(x.sh)}${esc(x.sh.memo || '')}</div><div class="sb">交通費 ${yen(x.sh.transport)}${x.fare ? `（${esc(x.fare.name)}）` : '（表にない会場：設定で追加できます）'}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></label>`;
+        + `<div class="sb">${jobLabel(x.sh)}${esc(x.sh.memo || '')}</div><div class="sb">交通費 ${yen(x.sh.transport)}${x.sh.wp ? '' : x.fare ? `（${esc(x.fare.name)}）` : '（表にない会場：設定で追加できます）'}</div></div><div class="pay"><b>${yen(c.pay)}</b></div></label>`;
     }).join('') + (impRemoved.length ? `<div class="imp-rm-h">カレンダーから消えた予定（${impRemoved.length}件）</div>` + impRemoved.map(o => {
       const c = calc(o);
       return `<div class="shift imp rm"><div><div class="dl">${dayLabel(o.date)}<span class="tag rm">カレンダーから消えた予定</span></div><div class="tm">${o.start}〜${o.end}</div>`
@@ -2277,10 +2462,12 @@ html.gate-open body{padding-bottom:0}
   }
   window.addEventListener('hashchange', readCostLink);
 
+  // 読み込むカレンダー：ライブパワーは「バイト」、自分で追加した勤務先はそれぞれ決めた名前
+  const calList = () => [{name: 'バイト', p: ''}].concat(settings.workplaces.filter(w => w.cal).map(w => ({name: w.cal, p: w.id})));
   // Scriptable用のスクリプト（このページのURLを自動で入れる）
   const scriptText = () => `// バイト帳に送る（Scriptable用）
 // iPhoneのカレンダー「バイト」の予定を、バイト帳に追加します
-const CAL_NAME = "バイト";   // カレンダーの名前
+const CALS = ${JSON.stringify(calList())};   // 読み込むカレンダー（name: カレンダーの名前、p: 勤務先）
 const FROM = [2026, 9, 1];   // この日の予定から（バイトを始めた日：年, 月, 日）
 const DAYS_AHEAD = 90;       // 何日後の予定まで
 const APP_URL = "${location.origin + location.pathname}";
@@ -2316,30 +2503,33 @@ async function scheduleCost(events) {
   }
 }
 
-const cal = (await Calendar.forEvents()).find(c => c.title === CAL_NAME);
-if (!cal) {
+const allCals = await Calendar.forEvents();
+const found = CALS.map(c => ({ name: c.name, p: c.p, cal: allCals.find(x => x.title === c.name) })).filter(c => c.cal);
+if (!found.length) {
   const a = new Alert();
   a.title = "カレンダーが見つかりません";
-  a.message = "「" + CAL_NAME + "」という名前のカレンダーがありません。";
+  a.message = CALS.map(c => "「" + c.name + "」").join("、") + "という名前のカレンダーがありません。";
   a.addAction("OK");
   await a.present();
 } else {
   const from = new Date(FROM[0], FROM[1] - 1, FROM[2]);
   const to = new Date(); to.setDate(to.getDate() + DAYS_AHEAD);
   const hm = x => pad(x.getHours()) + ":" + pad(x.getMinutes());
-  const evs = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay);
-  await scheduleCost(evs);
-  const list = evs.map(e => {
+  const evs = [];
+  for (const c of found) for (const e of await CalendarEvent.between(from, to, [c.cal])) if (!e.isAllDay) evs.push({ e, p: c.p });
+  await scheduleCost(evs.map(x => x.e));
+  const list = evs.map(({ e, p }) => {
     const notes = e.notes || "";
     const w = (notes.match(/業務内容\\s*[:：]\\s*(.+)/) || [])[1] || "";
     return {
       k: (e.identifier || "").replace(/[^A-Za-z0-9]/g, "").slice(-40) + "_" + ymd(e.startDate).replace(/-/g, ""),
       d: ymd(e.startDate), s: hm(e.startDate), e: hm(e.endDate),
       t: (e.title || "").slice(0, 40), l: (e.location || "").split("\\n")[0].slice(0, 30), w: w.trim().slice(0, 30),
-      c: /ココ[特得]/.test(notes + " " + (e.title || "")) ? 1 : 0
+      c: /ココ[特得]/.test(notes + " " + (e.title || "")) ? 1 : 0,
+      p: p
     };
   });
-  const b64 = Data.fromString(JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], l: list })).toBase64String().replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  const b64 = Data.fromString(JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], ps: found.map(c => c.p), l: list })).toBase64String().replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
   Safari.open(APP_URL + "#import=" + b64);
 }
 Script.complete();
@@ -2347,7 +2537,7 @@ Script.complete();
   // 自動用：画面を開かずにログインして、予定を Firestore の受け取り箱（calInbox）に送る
   const autoScriptText = () => { const CFG = window.FIREBASE_CONFIG || {}; return `// バイト帳に自動で送る（Scriptable用・ショートカットのオートメーション向け）
 // iPhoneのカレンダー「バイト」の予定をバイト帳に送っておき、次にバイト帳を開いたときに確認画面を出します
-const CAL_NAME = "バイト";   // カレンダーの名前
+const CALS = ${JSON.stringify(calList())};   // 読み込むカレンダー（name: カレンダーの名前、p: 勤務先）
 const FROM = [2026, 9, 1];   // この日の予定から（年, 月, 日）
 const DAYS_AHEAD = 90;       // 何日後の予定まで
 const API_KEY = "${CFG.apiKey || ''}";
@@ -2419,21 +2609,24 @@ async function main() {
   if (!auth && config.runsInApp && (await askLogin())) auth = await signIn();
   if (!auth) return say("バイト帳", "ログインできませんでした。Scriptableアプリでこのスクリプトを実行して、ログインし直してください。");
 
-  const cal = (await Calendar.forEvents()).find(c => c.title === CAL_NAME);
-  if (!cal) return say("バイト帳", "「" + CAL_NAME + "」という名前のカレンダーがありません。");
+  const allCals = await Calendar.forEvents();
+  const found = CALS.map(c => ({ name: c.name, p: c.p, cal: allCals.find(x => x.title === c.name) })).filter(c => c.cal);
+  if (!found.length) return say("バイト帳", CALS.map(c => "「" + c.name + "」").join("、") + "という名前のカレンダーがありません。");
   const from = new Date(FROM[0], FROM[1] - 1, FROM[2]);
   const to = new Date(); to.setDate(to.getDate() + DAYS_AHEAD);
   const hm = x => pad(x.getHours()) + ":" + pad(x.getMinutes());
-  const evs = (await CalendarEvent.between(from, to, [cal])).filter(e => !e.isAllDay);
-  await scheduleCost(evs);
-  const list = evs.map(e => {
+  const evs = [];
+  for (const c of found) for (const e of await CalendarEvent.between(from, to, [c.cal])) if (!e.isAllDay) evs.push({ e, p: c.p });
+  await scheduleCost(evs.map(x => x.e));
+  const list = evs.map(({ e, p }) => {
     const notes = e.notes || "";
     const w = (notes.match(/業務内容\\s*[:：]\\s*(.+)/) || [])[1] || "";
     return {
       k: (e.identifier || "").replace(/[^A-Za-z0-9]/g, "").slice(-40) + "_" + ymd(e.startDate).replace(/-/g, ""),
       d: ymd(e.startDate), s: hm(e.startDate), e: hm(e.endDate),
       t: (e.title || "").slice(0, 40), l: (e.location || "").split("\\n")[0].slice(0, 30), w: w.trim().slice(0, 30),
-      c: /ココ[特得]/.test(notes + " " + (e.title || "")) ? 1 : 0
+      c: /ココ[特得]/.test(notes + " " + (e.title || "")) ? 1 : 0,
+      p: p
     };
   });
 
@@ -2442,7 +2635,7 @@ async function main() {
   r.headers = { "Content-Type": "application/json", "Authorization": "Bearer " + auth.idToken };
   r.body = JSON.stringify({ fields: { calInbox: { mapValue: { fields: {
     at: { integerValue: String(Date.now()) },
-    data: { stringValue: JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], l: list }) }
+    data: { stringValue: JSON.stringify({ r: [ymd(from), ymd(new Date(to.getTime() - 864e5))], ps: found.map(c => c.p), l: list }) }
   } } } } });
   let res = null;
   try { res = await r.loadJSON(); } catch (e) { res = { error: { message: String(e) } }; }
