@@ -15,7 +15,7 @@ try{var t=localStorage.getItem("baito-theme");if(t==="light"||t==="dark")documen
 <link rel="icon" type="image/png" href="icon-180.png?v=2">
 <script>
 /* アプリのバージョン（更新するたびに変える） */
-window.APP_VERSION = { no: '7.5', date: '2026/12/27 11:27' };
+window.APP_VERSION = { no: '7.6', date: '2026/12/27 11:31' };
 /* ▼ Firebaseの設定（コイン帳と同じプロジェクト） */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBk77Cdfv_ke79S9pG2sKr-osrOvWaNwrE",
@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .calc-card{max-width:380px}
 .calc-disp{background:var(--bg);border-radius:12px;padding:10px 14px;text-align:right;min-height:70px;display:flex;flex-direction:column;justify-content:center}
 .calc-expr{font-size:22px;font-weight:700;color:var(--ink);word-break:break-all;font-variant-numeric:tabular-nums}
+.calc-expr.fresh{color:var(--muted)}
 .calc-res{font-size:13.5px;color:var(--muted);font-weight:700;min-height:1.2em;font-variant-numeric:tabular-nums}
 .calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .calc-keys button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer;touch-action:manipulation}
@@ -1859,7 +1860,7 @@ html.gate-open body{padding-bottom:0}
   function addExtraRow(name, amt){
     if ($('fExtras').children.length >= 8) return null;
     const r = document.createElement('div'); r.className = 'extra-row';
-    r.innerHTML = `<input class="nm" maxlength="30" placeholder="手当の名前（例：早朝手当）" autocomplete="off"><input class="amt" inputmode="numeric" placeholder="金額" autocomplete="off"><button class="x" type="button" aria-label="この手当を消す">×</button>`;
+    r.innerHTML = `<input class="nm" maxlength="30" placeholder="手当の名前（例：早朝手当）" autocomplete="off"><input class="amt" inputmode="numeric" placeholder="金額" aria-label="手当の金額" autocomplete="off"><button class="x" type="button" aria-label="この手当を消す">×</button>`;
     r.querySelector('.nm').value = name || ''; r.querySelector('.amt').value = amt ? fmt(amt) : '';
     $('fExtras').appendChild(r);
     return r;
@@ -1872,7 +1873,12 @@ html.gate-open body{padding-bottom:0}
   /* ---- 数字の欄で計算できるようにする ----
      ・パソコンなどで「820+820」のように打つと、欄から出たとき（Enterでも）に計算して金額にする
      ・数字の欄を選ぶと右に「＋−×÷」ボタンが出て、押すと計算機が開く（iPhoneの数字キーボードには＋がないため） */
-  const isNumField = el => el && el.tagName === 'INPUT' && el.getAttribute('inputmode') === 'numeric' && !el.hasAttribute('data-nocalc');
+  // スマホ・タブレット（指で操作する端末）では、iPhoneのキーボードを出さずに、最初からこのアプリの計算キーボードを出す
+  const TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  const markNum = root => (root.querySelectorAll ? root.querySelectorAll('input[inputmode="numeric"]:not([data-nocalc])') : []).forEach(el => { el.dataset.num = '1'; if (TOUCH) el.setAttribute('inputmode', 'none'); });
+  markNum(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1){ if (n.matches && n.matches('input[inputmode="numeric"]:not([data-nocalc])')) markNum(n.parentElement || document); else markNum(n); } }))).observe(document.body, {childList: true, subtree: true});
+  const isNumField = el => el && el.tagName === 'INPUT' && el.dataset.num === '1';
   // 式を打っている途中は、ほかの処理（カンマを付けるなど）に渡さない
   document.addEventListener('input', e => { if (isNumField(e.target) && isExpr(e.target.value)) e.stopImmediatePropagation(); }, true);
   function settleExpr(el){
@@ -1884,7 +1890,7 @@ html.gate-open body{padding-bottom:0}
   document.addEventListener('focusout', e => settleExpr(e.target), true);
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && isNumField(e.target) && isExpr(e.target.value)){ e.preventDefault(); settleExpr(e.target); } }, true);
 
-  let calcTarget = null, calcStr = '';
+  let calcTarget = null, calcStr = '', calcFresh = false;
   const fab = $('calcFab');
   // ボタンは欄のすぐ横（同じ親の中）に置く。画面に固定しないので、キーボードやスクロールでずれない
   function placeFab(){
@@ -1896,8 +1902,11 @@ html.gate-open body{padding-bottom:0}
     fab.style.top = `${Math.round(el.offsetTop + (el.offsetHeight - fab.offsetHeight) / 2)}px`;
     fab.style.left = `${Math.round(el.offsetLeft + el.offsetWidth - fab.offsetWidth - 6)}px`;
   }
-  document.addEventListener('focusin', () => setTimeout(placeFab, 0));
-  document.addEventListener('focusout', () => setTimeout(placeFab, 120));
+  document.addEventListener('focusin', e => {
+    if (TOUCH){ const el = e.target; if (isNumField(el) && !el.readOnly && $('calcSheet').hidden) openCalc(el); return; }
+    setTimeout(placeFab, 0);
+  });
+  document.addEventListener('focusout', () => { if (!TOUCH) setTimeout(placeFab, 120); });
   window.addEventListener('resize', () => { if (!fab.hidden) placeFab(); });
   // ボタンを押しても欄からフォーカスを外さない
   $('calcFabBtn').addEventListener('pointerdown', e => e.preventDefault());
@@ -1914,7 +1923,8 @@ html.gate-open body{padding-bottom:0}
     calcTarget = el;
     const v = toInt(el.value);
     calcStr = isNaN(v) || !v ? '' : String(v);
-    $('calcTitle').textContent = `計算：${fieldLabel(el)}`;
+    calcFresh = !!calcStr;   // 今の金額が入っているとき、最初に数字を押したら打ちなおし（記号を押したら続けて計算）
+    $('calcTitle').textContent = fieldLabel(el);
     el.blur(); fab.hidden = true;
     $('calcSheet').hidden = false;
     paintCalc();
@@ -1922,13 +1932,16 @@ html.gate-open body{padding-bottom:0}
   const showExpr = t => t.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−').replace(/\+/g, '＋').replace(/\d+(\.\d+)?/g, m => m.includes('.') ? m : fmt(+m));
   function paintCalc(){
     $('calcExpr').textContent = calcStr ? showExpr(calcStr) : '0';
+    $('calcExpr').classList.toggle('fresh', calcFresh);
     const v = calcStr ? calcEval(calcStr) : 0;
-    $('calcRes').textContent = /[+\-*/()]/.test(calcStr) ? (isNaN(v) ? '…' : `= ${fmt(Math.round(v))}${Math.round(v) !== v ? '（四捨五入）' : ''}`) : '';
+    $('calcRes').textContent = calcFresh ? '数字を押すと打ちなおし・記号を押すと続けて計算' : /[+\-*/()]/.test(calcStr) ? (isNaN(v) ? '…' : `= ${fmt(Math.round(v))}${Math.round(v) !== v ? '（四捨五入）' : ''}`) : '';
     $('calcOk').disabled = isNaN(v);
   }
   $('calcKeys').addEventListener('click', e => {
     const b = e.target.closest('[data-k]'); if (!b) return;
     const k = b.dataset.k, map = {'÷': '/', '×': '*', '−': '-', '+': '+'};
+    if (calcFresh && /^[0-9.(]|^00$/.test(k)) calcStr = '';
+    calcFresh = false;
     if (k === 'C') calcStr = '';
     else if (k === 'B') calcStr = calcStr.slice(0, -1);
     else if (map[k]){ const o = map[k]; if (/[+\-*/]$/.test(calcStr)) calcStr = calcStr.slice(0, -1) + o; else if (calcStr || o === '-') calcStr += o; }
@@ -2118,12 +2131,12 @@ html.gate-open body{padding-bottom:0}
   function paintFares(){
     const box = $('fareRows'); if (!box) return;
     if (faresEditing) return;   // 入力中は書きかえない
-    box.innerHTML = settings.myFares.map((f, i) => `<div class="extra-row" data-i="${i}"><input class="fn" value="${esc(f.name)}" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" value="${f.amt ? fmt(f.amt) : ''}" placeholder="金額" inputmode="numeric" aria-label="金額"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`).join('') || '<p class="hint" style="margin:0">まだありません</p>';
+    box.innerHTML = settings.myFares.map((f, i) => `<div class="extra-row" data-i="${i}"><input class="fn" value="${esc(f.name)}" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" value="${f.amt ? fmt(f.amt) : ''}" placeholder="金額" inputmode="numeric" aria-label="会場の交通費"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`).join('') || '<p class="hint" style="margin:0">まだありません</p>';
   }
   function readFares(){ settings.myFares = [...$('fareRows').querySelectorAll('.extra-row')].map(r => ({name: r.querySelector('.fn').value.trim().slice(0, 30), amt: toInt(r.querySelector('.fa').value) || 0})).filter(f => f.name); }
   $('fareAdd').addEventListener('click', () => {
     readFares(); if (settings.myFares.length >= 40) return;
-    $('fareRows').insertAdjacentHTML('beforeend', `<div class="extra-row"><input class="fn" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" placeholder="金額" inputmode="numeric" aria-label="金額"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`);
+    $('fareRows').insertAdjacentHTML('beforeend', `<div class="extra-row"><input class="fn" placeholder="会場名" maxlength="30" aria-label="会場名"><input class="fa" placeholder="金額" inputmode="numeric" aria-label="会場の交通費"><button type="button" class="btn x" aria-label="この会場を消す">×</button></div>`);
     const h = $('fareRows').querySelector('.hint'); if (h) h.remove();
     $('fareRows').lastElementChild.querySelector('.fn').focus();
   });
